@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEMO — Giao diện mới v55 · NGŨ CỐC MẸ MÍT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e9ebf7; --bg2:#dfe4f8; --card:#ffffff; --ink:#232946; --mut:#7a80a0; --line:#e7e9f5;
+    --acc:#6c5ce7; --acc2:#a55eea; --grad:linear-gradient(135deg,#6c5ce7,#a55eea);
+    --pink:#ffe3ef; --pink-t:#d6336c; --mint:#dcf7ec; --mint-t:#0ca678; --sky:#e0f2fe; --sky-t:#0284c7;
+    --peach:#ffedd5; --peach-t:#ea580c; --lilac:#ede9fe; --lilac-t:#7c3aed; --rose:#ffe4e6; --rose-t:#e11d48;
+    --shadow:0 10px 30px rgba(80,70,180,.10); --shadow-s:0 4px 14px rgba(80,70,180,.08);
+    --r-lg:22px; --r-md:16px; --r-sm:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,var(--bg),var(--bg2));color:var(--ink);min-height:100vh}
+  .demo-banner{background:#f59e0b;color:#231303;padding:9px 16px;font-size:13.5px;font-weight:600;text-align:center}
+  .shell{display:flex;gap:18px;max-width:1360px;margin:0 auto;padding:18px}
+  /* ---------- Sidebar ---------- */
+  .side{width:228px;flex:0 0 228px;background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:20px 14px;height:fit-content;position:sticky;top:18px}
+  .logo{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+  .logo .lg-ic{width:38px;height:38px;border-radius:12px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:var(--shadow-s)}
+  .logo b{font-size:15px;line-height:1.25} .logo small{display:block;color:var(--mut);font-weight:500;font-size:11.5px}
+  .nav{display:flex;flex-direction:column;gap:4px}
+  .nav button{display:flex;align-items:center;gap:11px;border:none;background:transparent;color:var(--mut);font:inherit;font-size:13.5px;font-weight:600;padding:11px 13px;border-radius:13px;cursor:pointer;text-align:left;transition:.15s}
+  .nav button .ic{font-size:16px;width:20px;text-align:center}
+  .nav button:hover{background:#f3f1fe;color:var(--ink)}
+  .nav button.active{background:var(--grad);color:#fff;box-shadow:0 8px 18px rgba(108,92,231,.35)}
+  .nav button .tag{margin-left:auto;font-size:10px;background:#eef0ff;color:var(--acc);border-radius:99px;padding:2px 7px;font-weight:700}
+  .nav button.active .tag{background:rgba(255,255,255,.25);color:#fff}
+  .side .promo{margin-top:18px;background:linear-gradient(150deg,#ffe3ef,#ede9fe);border-radius:var(--r-md);padding:14px}
+  .side .promo b{font-size:13px} .side .promo p{margin:5px 0 0;font-size:12px;color:#5b5f7d;line-height:1.5}
+  /* ---------- Main ---------- */
+  .main{flex:1;min-width:0}
+  .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .topbar h1{font-size:21px;margin:0;font-weight:800}
+  .topbar .sub{color:var(--mut);font-size:13px;margin-top:2px}
+  .search{margin-left:auto;background:var(--card);border-radius:99px;box-shadow:var(--shadow-s);display:flex;align-items:center;gap:8px;padding:10px 16px;color:var(--mut);font-size:13px;min-width:230px}
+  .avatar-me{width:42px;height:42px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;box-shadow:var(--shadow-s)}
+  .grid-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .kpi{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-s);padding:18px}
+  .kpi .ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px}
+  .kpi .v{font-size:26px;font-weight:800;line-height:1.1}
+  .kpi .l{color:var(--mut);font-size:12.5px;font-weight:600;margin-top:3px}
+  .kpi .d{font-size:12px;margin-top:7px;font-weight:600}
+  .card{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-s);padding:20px;margin-top:16px}
+  .card h2{font-size:16.5px;margin:0 0 6px;font-weight:800}
+  .card .hint{color:var(--mut);font-size:12.5px;line-height:1.55}
+  .bar{height:10px;background:#eef0fa;border-radius:99px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--grad);border-radius:99px}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  button.chip{background:#f4f5fd;color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;transition:.15s}
+  button.chip:hover{border-color:var(--acc);color:var(--acc)}
+  button.chip.active{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(108,92,231,.30)}
+  .scroll{overflow:auto;border:1.5px solid var(--line);border-radius:var(--r-md)}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f7f8ff;color:var(--mut);font-size:12px;font-weight:700;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  tbody tr{transition:.12s} tbody tr:hover{background:#fafaff}
+  .fbadge{display:inline-block;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+  .f-video{background:var(--rose);color:var(--rose-t)} .f-group{background:var(--mint);color:var(--mint-t)}
+  .f-single{background:var(--sky);color:var(--sky-t)} .f-other{background:#eef0f7;color:#5b6478}
+  .ok{color:var(--mint-t);font-weight:700} .miss{color:var(--rose-t);font-weight:700}
+  .btn-close{background:#fff;color:var(--rose-t);border:1.5px solid #fecdd3;border-radius:99px;padding:6px 12px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap}
+  .btn-close:hover{background:var(--rose)}
+  .btn-reopen{background:#fff;color:var(--acc);border:1.5px solid #ddd6fe;border-radius:99px;padding:6px 12px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap}
+  .reason-chip{background:#f4f5fd;border:1.5px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;font:inherit;font-size:12px;font-weight:600;margin:2px 2px 2px 0}
+  .reason-chip:hover{border-color:var(--acc);color:var(--acc)}
+  .closed-row{opacity:.6}
+  .secttl{margin:18px 0 8px;font-weight:800;font-size:14.5px}
+  .rules{background:#f7f5ff;border:1.5px dashed #d6bcfa;border-radius:var(--r-md);padding:12px 15px;font-size:13.5px;line-height:1.65}
+  .loading{color:var(--mut);padding:26px 0;text-align:center}
+  .err{background:#fff1f2;border:1.5px solid #fda4af;color:#9f1239;border-radius:var(--r-md);padding:14px 16px;font-size:14px}
+  .page{display:none} .page.on{display:block}
+  .soon{padding:34px 10px;text-align:center;color:var(--mut)}
+  .soon .big{font-size:34px;margin-bottom:8px}
+  @media (max-width:900px){ .side{display:none} .shell{padding:12px} }
+</style>
+</head>
+<body>
+<div class="demo-banner">🧪 BẢN DEMO GIAO DIỆN MỚI — dữ liệu THẬT từ Media Plan. Demo 2 mục: Tổng quan + Việc của tôi (đã gồm chấm theo vai trò + đóng task). Chưa gắn vào dashboard chính.</div>
+<div class="shell">
+  <aside class="side">
+    <div class="logo"><div class="lg-ic">🌾</div><div><b>NGŨ CỐC MẸ MÍT</b><small>Dashboard đội nội dung</small></div></div>
+    <nav class="nav" id="sideNav">
+      <button data-page="home" class="active"><span class="ic">🏠</span>Tổng quan</button>
+      <button data-page="mine"><span class="ic">✅</span>Việc của tôi<span class="tag">MỚI</span></button>
+      <button data-page="plan"><span class="ic">🗓️</span>Media Plan</button>
+      <button data-page="cal"><span class="ic">📅</span>Lịch đăng</button>
+      <button data-page="staff"><span class="ic">👥</span>Việc nhân sự</button>
+      <button data-page="admin"><span class="ic">🔐</span>Tài khoản</button>
+    </nav>
+    <div class="promo"><b>💡 Cách chấm mới</b><p>Mỗi người chỉ tính theo phần việc của mình: Brief xong việc Brief, Link Design xong việc Làm. Bài chưa đăng không còn nhuộm đỏ người đã giao xong.</p></div>
+  </aside>
+
+  <div class="main">
+    <!-- ======= TỔNG QUAN ======= -->
+    <section class="page on" id="page-home">
+      <div class="topbar"><div><h1>Xin chào, đội Mẹ Mít 👋</h1><div class="sub" id="homeSub">Đang tải dữ liệu…</div></div>
+        <div class="search">🔍 Tìm bài, người phụ trách…</div><div class="avatar-me">Đ</div></div>
+      <div class="grid-kpi" id="kpiGrid"></div>
+      <div class="card">
+        <h2>📈 Tiến độ đăng bài tháng 11</h2>
+        <div class="bar" style="margin:12px 0 8px"><i id="homeBar" style="width:0%"></i></div>
+        <div class="hint" id="homeBarTxt"></div>
+      </div>
+      <div class="card">
+        <h2>🔴 Bài quá hạn chưa đăng gần nhất</h2>
+        <div id="homeLate"><div class="loading">Đang tải…</div></div>
+      </div>
+    </section>
+
+    <!-- ======= VIỆC CỦA TÔI ======= -->
+    <section class="page" id="page-mine">
+      <div class="topbar"><div><h1>✅ Việc của tôi — <span id="whoName">…</span></h1><div class="sub">Chấm theo phần việc của từng người · đóng được task đã hủy / đã xong phần mình</div></div>
+        <div class="avatar-me" id="whoAva">?</div></div>
+      <div class="card" style="margin-top:0">
+        <div class="rules"><b>Cách chấm mới:</b> PIC Content xong khi <b>có Brief</b> · PIC Design xong khi <b>có Link Design</b>. Trạng thái đăng của cả bài chỉ để biết, không nhuộm đỏ người đã giao xong. <b>Đóng task:</b> bấm ✖ Đóng task + chọn lý do — task xuống mục ĐÃ ĐÓNG, quản lí vẫn xem được.</div>
+        <div class="chips" style="margin-top:14px"><span style="font-size:13px;color:var(--mut);font-weight:600">Xem thử việc của:</span><span class="chips" id="personChips"></span></div>
+        <div id="mineSummary" style="margin-top:12px;font-size:13.5px;line-height:1.7"></div>
+        <div id="mineBox"><div class="loading">Đang tải dữ liệu Media Plan…</div></div>
+      </div>
+      <div class="card">
+        <h2>👀 Góc quản lí (mô phỏng) — các task đã đóng</h2>
+        <div id="mgrBox"><div class="loading">Đang tải…</div></div>
+        <div class="hint" style="margin-top:8px">Bản thật: chỉ Quản Lí / Chủ kênh xem, lưu trên hệ thống. Bản demo lưu tạm trên trình duyệt này.</div>
+      </div>
+    </section>
+
+    <!-- ======= CÁC MỤC KHÁC ======= -->
+    <section class="page" id="page-other">
+      <div class="card soon" style="margin-top:0"><div class="big">🧪</div><b>Mục này chưa dựng trong demo</b><br>Demo giao diện mới chỉ làm 2 mục: <b>Tổng quan</b> + <b>Việc của tôi</b>.<br>Khi gắn vào dashboard thật, toàn bộ các mục sẽ được khoác giao diện mới này.</div>
+    </section>
+  </div>
+</div>
+
+<script>
+const PLAN_ID = "1LfKEHNuvn483hq49W9V1lKZ9xvylzGXQeJiuZ2OydYE";
+const TABS = ["MEDIA PLAN THÁNG 11", "MEDIA PLAN THÁNG 10"];
+const LS_KEY = "minev2_closed_v1";
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function gvizUrl(sid, tab){ return "https://docs.google.com/spreadsheets/d/" + sid + "/gviz/tq?tqx=out:json&headers=1&sheet=" + encodeURIComponent(tab); }
+async function fetchRows(sid, tab){
+  const res = await fetch(gvizUrl(sid, tab));
+  if(!res.ok) throw new Error("HTTP " + res.status);
+  const text = await res.text();
+  const json = JSON.parse(text.substring(text.indexOf("{"), text.lastIndexOf("}") + 1));
+  return json.table.rows.map(r => (r.c || []).map(c => {
+    if(!c) return null;
+    if(c.f != null && typeof c.v === "string" && c.v.startsWith("Date(")) return c.f;
+    return c.v;
+  }));
+}
+const cell = (r, i) => { const v = r ? r[i] : null; return v == null ? "" : String(v).trim(); };
+function parsePostDate(s){
+  if(!s) return null;
+  const m = String(s).match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/);
+  if(!m) return null;
+  const d = new Date(+(m[3] || 2026), +m[2] - 1, +m[1]);
+  return isNaN(d) ? null : d;
+}
+function normPic(s){ s = String(s || "").trim(); return s === "Huy" ? "Công" : s; }
+function formBadge(f){
+  const t = String(f || "").toLowerCase();
+  if(t.includes("video") || t.includes("reel")) return '<span class="fbadge f-video">🎬 ' + esc(f || "Video") + '</span>';
+  if(t.includes("group")) return '<span class="fbadge f-group">👥 ' + esc(f) + '</span>';
+  if(t.includes("ảnh") || t.includes("single") || t.includes("photo")) return '<span class="fbadge f-single">🖼 ' + esc(f) + '</span>';
+  return '<span class="fbadge f-other">' + esc(f || "—") + '</span>';
+}
+function loadClosed(){ try{ return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); }catch(e){ return {}; } }
+function saveClosed(o){ try{ localStorage.setItem(LS_KEY, JSON.stringify(o)); }catch(e){} }
+
+let ALL = [], PEOPLE = [], ME = "Xuân Nhi", pendingClose = null;
+const today0 = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+
+/* ---------- Tổng quan ---------- */
+function renderHome(){
+  const nov = ALL.filter(r => r.tab === TABS[0]);
+  const done = nov.filter(r => r.air).length;
+  const late = nov.filter(r => { const d = parsePostDate(r.date); return d && d < today0() && !r.air; });
+  const todayN = nov.filter(r => { const d = parsePostDate(r.date); return d && d.getTime() === today0().getTime(); }).length;
+  const pct = nov.length ? Math.round(done / nov.length * 100) : 0;
+  document.getElementById("homeSub").textContent = "Tổng quan Media Plan tháng 11/2026 · cập nhật từ Sheet cầu nối";
+  const kpis = [
+    ["🗓️", "var(--lilac)", nov.length, "Tổng bài tháng 11", "Theo Media Plan"],
+    ["✅", "var(--mint)", done, "Đã đăng", pct + "% kế hoạch tháng"],
+    ["🔴", "var(--rose)", late.length, "Quá hạn chưa đăng", "Cần xử lý ngay"],
+    ["📌", "var(--peach)", todayN, "Bài đăng hôm nay", new Date().toLocaleDateString("vi-VN")]
+  ];
+  document.getElementById("kpiGrid").innerHTML = kpis.map(k =>
+    '<div class="kpi"><div class="ic" style="background:' + k[1] + '">' + k[0] + '</div><div class="v">' + k[2] + '</div><div class="l">' + k[3] + '</div><div class="d" style="color:var(--mut)">' + k[4] + '</div></div>').join("");
+  document.getElementById("homeBar").style.width = pct + "%";
+  document.getElementById("homeBarTxt").textContent = "Đã đăng " + done + "/" + nov.length + " bài (" + pct + "%)";
+  document.getElementById("homeLate").innerHTML = late.length
+    ? '<div class="scroll"><table><thead><tr><th>Ngày</th><th>Hình thức</th><th>Topic</th><th>PIC Content</th><th>PIC Design</th></tr></thead><tbody>' +
+      late.slice(0, 6).map(r => '<tr><td style="white-space:nowrap">' + esc(r.date) + '</td><td>' + formBadge(r.form) + '</td><td>' + esc(r.topic) + '</td><td>' + esc(r.picC || "—") + '</td><td>' + esc(r.picD || "—") + '</td></tr>').join("") +
+      '</tbody></table></div>'
+    : '<div class="hint">Không có bài quá hạn. 🎉</div>';
+}
+
+/* ---------- Việc của tôi ---------- */
+function keyOf(r){ return ME + "|" + r.tab + "|" + r.date + "|" + r.topic; }
+function myNeeds(r){
+  const needs = [];
+  if(r.picC === ME) needs.push({ label: "Brief", ok: !!r.brief, url: r.brief });
+  if(r.picD === ME) needs.push({ label: "Link Design", ok: !!r.design, url: r.design });
+  return needs;
+}
+function classifyMine(r, closed){
+  const needs = myNeeds(r);
+  const done = needs.length > 0 && needs.every(n => n.ok);
+  const d = parsePostDate(r.date);
+  const past = d && d < today0();
+  if(closed) return "closed";
+  if(!done && past) return "over";
+  if(!done) return "todo";
+  return "done";
+}
+function postChip(r){
+  if(r.air) return '<span class="ok">✅ Đã đăng</span>';
+  const d = parsePostDate(r.date);
+  if(d && d < today0()) return '<span class="miss">⚠️ Bài chưa đăng</span>';
+  return '<span style="color:var(--mut)">⏳ Chưa tới ngày đăng</span>';
+}
+function rowHtml(r, closedInfo){
+  const needs = myNeeds(r);
+  const role = (r.picC === ME && r.picD === ME) ? "Brief + Làm" : (r.picC === ME ? "Brief" : "Làm");
+  const needsHtml = needs.map(n => {
+    const ic = n.ok ? '<span class="ok">✓</span>' : '<span class="miss">✗</span>';
+    const nm = n.ok && /^https?:\/\//i.test(n.url) ? '<a href="' + esc(n.url) + '" target="_blank" rel="noopener">' + n.label + '</a>' : n.label;
+    return '<div>' + ic + ' ' + nm + '</div>';
+  }).join("");
+  let action = "";
+  if(closedInfo){
+    action = '<div style="font-size:12.5px;color:var(--mut)">Lý do: <b>' + esc(closedInfo.reason) + '</b><br>' + esc(closedInfo.at) + '</div>' +
+      '<div style="margin-top:5px"><button type="button" class="btn-reopen" data-reopen="' + esc(keyOf(r)) + '">↩ Mở lại</button></div>';
+  } else if(pendingClose === keyOf(r)){
+    action = '<div style="font-size:12.5px;margin-bottom:3px;font-weight:600">Chọn lý do đóng:</div>' +
+      ["Đã xong phần của tôi", "Bài đã hủy", "Lý do khác"].map(x => '<button type="button" class="reason-chip" data-reason="' + esc(x) + '" data-key="' + esc(keyOf(r)) + '">' + esc(x) + '</button>').join("") +
+      '<button type="button" class="reason-chip" data-cancel="1">Hủy</button>';
+  } else {
+    action = '<button type="button" class="btn-close" data-close="' + esc(keyOf(r)) + '">✖ Đóng task</button>';
+  }
+  const topicHtml = r.air ? '<a href="' + esc(r.air) + '" target="_blank" rel="noopener">' + esc(r.topic) + '</a>' : esc(r.topic);
+  return '<tr' + (closedInfo ? ' class="closed-row"' : '') + '><td style="white-space:nowrap">' + esc(r.date) + (r.dow ? " (" + esc(r.dow) + ")" : "") + '</td>' +
+    '<td>' + formBadge(r.form) + '</td>' +
+    '<td><b style="font-weight:600">' + topicHtml + '</b>' + (r.content ? '<div style="color:var(--mut);font-size:12px;margin-top:2px">' + esc(r.content) + '</div>' : "") + '</td>' +
+    '<td>' + role + '</td><td>' + needsHtml + '</td><td>' + postChip(r) + '</td><td>' + action + '</td></tr>';
+}
+function section(title, color, list, closedMap){
+  let h = '<div class="secttl" style="color:' + color + '">' + title + ' (' + list.length + ')</div>';
+  if(!list.length) return h + '<div class="hint" style="margin:0">Không có bài nào.</div>';
+  h += '<div class="scroll"><table><thead><tr><th>Ngày</th><th>Hình thức</th><th>Topic / Nội dung</th><th>Vai trò của tôi</th><th>Phần của tôi</th><th>Trạng thái bài</th><th></th></tr></thead><tbody>';
+  h += list.map(r => rowHtml(r, closedMap ? closedMap[keyOf(r)] : null)).join("");
+  return h + '</tbody></table></div>';
+}
+function renderMine(){
+  document.getElementById("whoName").textContent = ME;
+  document.getElementById("whoAva").textContent = ME.charAt(0);
+  document.getElementById("personChips").innerHTML = PEOPLE.map(p =>
+    '<button type="button" class="chip' + (p === ME ? " active" : "") + '" data-person="' + esc(p) + '">' + esc(p) + '</button>').join("");
+  const closed = loadClosed();
+  const rows = ALL.filter(r => r.picC === ME || r.picD === ME);
+  const byDate = (a, b) => (parsePostDate(a.date) || 0) - (parsePostDate(b.date) || 0);
+  const groups = { over: [], todo: [], done: [], closed: [] };
+  rows.forEach(r => groups[classifyMine(r, closed[keyOf(r)])].push(r));
+  Object.keys(groups).forEach(k => groups[k].sort(byDate));
+  const oldLate = rows.filter(r => { const d = parsePostDate(r.date); return d && d < today0() && !r.air && !closed[keyOf(r)]; }).length;
+  const asC = rows.filter(r => r.picC === ME).length, asD = rows.filter(r => r.picD === ME).length;
+  document.getElementById("mineSummary").innerHTML =
+    'Tổng <b>' + rows.length + '</b> bài được phân · Việc brief (Content): <b>' + asC + '</b> · Việc làm (Design): <b>' + asD + '</b><br>' +
+    'Theo cách chấm mới: ✅ Phần tôi đã xong <b>' + groups.done.length + '</b> · 🔴 Trễ hạn phần tôi <b>' + groups.over.length + '</b> · 🟡 Chưa làm <b>' + groups.todo.length + '</b> · ⚪ Đã đóng <b>' + groups.closed.length + '</b>' +
+    '<br><span style="color:var(--mut)">So sánh: theo cách chấm cũ (chỉ tính Link Air), đang có <b>' + oldLate + '</b> bài bị báo 🔴 trễ hạn.</span>';
+  document.getElementById("mineBox").innerHTML =
+    section('🔴 TRỄ HẠN — phần của tôi chưa xong', '#e11d48', groups.over, null) +
+    section('🟡 CHƯA LÀM', '#ea580c', groups.todo, null) +
+    section('🟢 ĐÃ LÀM — phần của tôi đã xong', '#0ca678', groups.done, null) +
+    section('⚪ ĐÃ ĐÓNG', '#7a80a0', groups.closed, closed);
+  const entries = Object.keys(closed).map(k => ({ k, ...closed[k] }));
+  document.getElementById("mgrBox").innerHTML = entries.length
+    ? '<div class="scroll"><table><thead><tr><th>Người đóng</th><th>Bài</th><th>Lý do</th><th>Thời gian</th></tr></thead><tbody>' +
+      entries.map(e => '<tr><td>' + esc(e.by) + '</td><td>' + esc(e.k.split("|").slice(2).join(" · ")) + '</td><td>' + esc(e.reason) + '</td><td>' + esc(e.at) + '</td></tr>').join("") +
+      '</tbody></table></div>'
+    : '<div class="hint" style="margin:0">Chưa có task nào được đóng (trên trình duyệt này).</div>';
+}
+
+/* ---------- Điều hướng + sự kiện ---------- */
+document.getElementById("sideNav").addEventListener("click", function(e){
+  const b = e.target.closest("button[data-page]"); if(!b) return;
+  document.querySelectorAll("#sideNav button").forEach(x => x.classList.toggle("active", x === b));
+  const p = b.getAttribute("data-page");
+  document.getElementById("page-home").classList.toggle("on", p === "home");
+  document.getElementById("page-mine").classList.toggle("on", p === "mine");
+  document.getElementById("page-other").classList.toggle("on", p !== "home" && p !== "mine");
+});
+document.addEventListener("click", function(e){
+  const p = e.target.closest("[data-person]");
+  if(p){ ME = p.getAttribute("data-person"); pendingClose = null; renderMine(); return; }
+  const c = e.target.closest("[data-close]");
+  if(c){ pendingClose = c.getAttribute("data-close"); renderMine(); return; }
+  if(e.target.closest("[data-cancel]")){ pendingClose = null; renderMine(); return; }
+  const rs = e.target.closest("[data-reason]");
+  if(rs){
+    const closed = loadClosed();
+    closed[rs.getAttribute("data-key")] = { by: ME, reason: rs.getAttribute("data-reason"), at: new Date().toLocaleString("vi-VN") };
+    saveClosed(closed); pendingClose = null; renderMine(); return;
+  }
+  const ro = e.target.closest("[data-reopen]");
+  if(ro){ const closed = loadClosed(); delete closed[ro.getAttribute("data-reopen")]; saveClosed(closed); renderMine(); return; }
+});
+(async function(){
+  try{
+    const per = await Promise.all(TABS.map(async tab => {
+      const rows = await fetchRows(PLAN_ID, tab);
+      return rows.map(r => ({
+        tab, dow: cell(r,0), date: cell(r,1), form: cell(r,3),
+        topic: cell(r,6), content: cell(r,7), picC: normPic(cell(r,8)), picD: normPic(cell(r,10)),
+        brief: cell(r,11), design: cell(r,12), air: cell(r,13)
+      })).filter(x => x.topic && x.date);
+    }));
+    ALL = per.flat();
+    const set = new Set();
+    ALL.forEach(r => { if(r.picC) set.add(r.picC); if(r.picD) set.add(r.picD); });
+    const order = ["Tuyền", "Như", "Vân", "Xuân Nhi", "Công", "Changgi"];
+    PEOPLE = order.filter(p => set.has(p)).concat([...set].filter(p => !order.includes(p)).sort());
+    if(!PEOPLE.includes(ME)) ME = PEOPLE[0] || ME;
+    renderHome(); renderMine();
+  }catch(err){
+    document.getElementById("homeSub").textContent = "Không tải được dữ liệu: " + err.message;
+    document.getElementById("mineBox").innerHTML = '<div class="err">Không tải được dữ liệu Media Plan: ' + esc(err.message) + '</div>';
+  }
+})();
+</script>
+</body>
+</html>
