@@ -789,7 +789,7 @@ function renderOverview(){
       <div class="ic">${ic(TI[m.id][0], 20)}</div>
       <div style="flex:1;min-width:0"><div class="lb">${m.label}</div>
         <div class="v">${m.fmt(v)}<span class="tg"> / ${t == null ? "–" : m.fmt(t)}</span></div>
-        <div class="tgl">${t != null && v != null && v < t ? `🎯 Còn thiếu <b>${m.id === "hold3" ? fmt1((t - v) * 100) + " điểm" : m.fmt(t - v).replace(/^\+/, "")}</b> để đạt target` : t != null && v != null ? "🎯 <b>Đã đạt target</b>" : ""}</div>
+        <div class="tgl">${t != null && v != null && v < t ? `🎯 Còn thiếu <b>${m.id === "hold3" ? fmt1((t - v) * 100) + " điểm" : m.fmt(t - v).replace(/^\+/, "")}</b>` : t != null && v != null ? "🎯 <b>Đã đạt target</b>" : ""}</div>
         <div class="t">${dTxt}${dTxt ? " so với tháng trước" : ""}</div>
         <div class="tb"><i style="width:${w}%"></i>${isCur && m.id !== "hold3" && ratio != null ? `<span class="pcm" style="left:${Math.min(100, paceFrac*100)}%" title="Mốc tiến độ"></span>` : ""}</div>
         <div class="st ${cls}">${stTxt}${ratio != null ? " · " + pct(ratio) : ""}</div></div></div>`;
