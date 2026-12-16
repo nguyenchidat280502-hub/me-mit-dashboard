@@ -215,16 +215,44 @@ function fetchVideos(posts) {
     var avgMs = Number(m.post_video_avg_time_watched || m.total_video_avg_time_watched || 0);
     var ret = m.post_video_retention_graph || m.total_video_retention_graph || null;
     var title = String(p.message || '').split('\n')[0].slice(0, 200);
+    var len = '';
+    try { len = Number(mmGet_(vid, { fields: 'length' }, cfg.token).length || 0) || ''; } catch (e) {}
     var row = [p.id, mmDay_(new Date(p.created_time)), title, views,
-      Math.round(viewMs / 60000), Math.round(avgMs / 100) / 10, ret ? JSON.stringify(ret) : '', new Date()];
-    if (rowOf[p.id]) sh.getRange(rowOf[p.id], 1, 1, 8).setValues([row]);
+      Math.round(viewMs / 60000), Math.round(avgMs / 100) / 10, ret ? JSON.stringify(ret) : '', new Date(),
+      len ? Math.round(len * 10) / 10 : ''];
+    if (rowOf[p.id]) sh.getRange(rowOf[p.id], 1, 1, 9).setValues([row]);
     else { sh.appendRow(row); rowOf[p.id] = sh.getLastRow(); }
     done++;
   });
   var n = Math.max(sh.getLastRow() - 1, 1);
+  if (!sh.getRange(1, 9).getValue()) sh.getRange(1, 9).setValue('Độ dài (giây)');
   sh.getRange(2, 2, n, 1).setNumberFormat('dd/MM/yyyy');
   sh.getRange(2, 8, n, 1).setNumberFormat('d/M/yyyy HH:mm');
   mmLog_('Video Insights: cập nhật ' + done + ' video');
+  return done;
+}
+
+/** Chạy 1 lần: điền Độ dài (giây) cho các video cũ còn trống cột I (cần để tính giữ chân 3 giây đúng) */
+function backfillVideoLength() {
+  var cfg = mmCfg_();
+  var sh = mmSheet_(MMFB.TAB_VID);
+  var last = sh.getLastRow();
+  if (last < 2) return 0;
+  if (!sh.getRange(1, 9).getValue()) sh.getRange(1, 9).setValue('Độ dài (giây)');
+  var vals = sh.getRange(2, 1, last - 1, 9).getValues();
+  var done = 0;
+  vals.forEach(function (r, i) {
+    if (!r[0] || r[8]) return;
+    try {
+      var a = mmGet_(String(r[0]), { fields: 'attachments{target{id}}' }, cfg.token);
+      var vid = a.attachments && a.attachments.data && a.attachments.data[0] && a.attachments.data[0].target && a.attachments.data[0].target.id;
+      if (!vid) return;
+      var len = Number(mmGet_(vid, { fields: 'length' }, cfg.token).length || 0);
+      if (len) { sh.getRange(i + 2, 9).setValue(Math.round(len * 10) / 10); done++; }
+    } catch (e) { mmLog_('Độ dài video ' + r[0] + ': ' + e.message); }
+  });
+  mmLog_('Điền độ dài video: ' + done + ' video');
+  try { SpreadsheetApp.getActiveSpreadsheet().toast('Đã điền độ dài cho ' + done + ' video', 'Mẹ Mít', 5); } catch (e) {}
   return done;
 }
 
