@@ -650,7 +650,7 @@ function targetFor(k){
     else {
       const base = m.get(prev);
       if(base != null && prev.nDays + prev.posts > 0) {
-        v = m.id === "hold3" ? Math.min(m.cap, base * CFG.growth) : Math.max(1, Math.round(base * CFG.growth / (m.id === "net" ? 1 : 10)) * (m.id === "net" ? 1 : 10));
+        v = m.id === "hold3" ? base + (1 - base) * (CFG.growth - 1) : Math.max(1, Math.round(base * CFG.growth / (m.id === "net" ? 1 : 10)) * (m.id === "net" ? 1 : 10));
       }
     }
     out[m.id] = { v, src, base: m.get(prev) };
@@ -789,7 +789,7 @@ function renderOverview(){
       <div class="ic">${ic(TI[m.id][0], 20)}</div>
       <div style="flex:1;min-width:0"><div class="lb">${m.label}</div>
         <div class="v">${m.fmt(v)}<span class="tg"> / ${t == null ? "–" : m.fmt(t)}</span></div>
-        <div class="tgl">🎯 Target ${t == null ? "–" : m.fmt(t)}${t != null && v != null && v < t ? ` · còn thiếu <b>${m.id === "hold3" ? fmt1((t - v) * 100) + " điểm" : m.fmt(t - v).replace(/^\+/, "")}</b>` : t != null && v != null ? " · <b>đã đạt</b>" : ""}</div>
+        <div class="tgl">${t != null && v != null && v < t ? `🎯 Còn thiếu <b>${m.id === "hold3" ? fmt1((t - v) * 100) + " điểm" : m.fmt(t - v).replace(/^\+/, "")}</b> để đạt target` : t != null && v != null ? "🎯 <b>Đã đạt target</b>" : ""}</div>
         <div class="t">${dTxt}${dTxt ? " so với tháng trước" : ""}</div>
         <div class="tb"><i style="width:${w}%"></i>${isCur && m.id !== "hold3" && ratio != null ? `<span class="pcm" style="left:${Math.min(100, paceFrac*100)}%" title="Mốc tiến độ"></span>` : ""}</div>
         <div class="st ${cls}">${stTxt}${ratio != null ? " · " + pct(ratio) : ""}</div></div></div>`;
@@ -879,7 +879,7 @@ function renderOverview(){
           <div class="mix">${mixArr.map(([t, v], i) => `<div class="r"><i style="background:${MIXC[i % MIXC.length]}"></i><span>${esc(t)}</span><span class="n">${fmt(v)}</span><span class="n">${pct(v / mixSum)}</span></div>`).join("") || '<div class="empty">Chưa có dữ liệu.</div>'}</div></div>
         <div class="card"><div class="hd"><h2>${ic("target")}Mục tiêu tháng</h2>${isMgr() ? '<button class="va" data-go="target">Chỉnh →</button>' : ""}</div>
           ${kpiGoals.map(g => `<div style="padding:6px 0"><div class="row" style="justify-content:space-between"><span class="small" style="font-weight:600">${g.m.label}</span><span class="small muted">${g.m.fmt(g.v)} / ${g.t == null ? "–" : g.m.fmt(g.t)}</span></div><div class="row" style="gap:10px"><div class="pbar" style="flex:1"><i style="width:${g.r*100}%;background:var(--brand)"></i></div><span class="small" style="min-width:36px;text-align:right">${pct(g.r)}</span></div></div>`).join("")}
-          <div class="small muted" style="margin-top:6px">Target = thực tế tháng trước × 1,3</div></div>
+          <div class="small muted" style="margin-top:6px">Target = thực tế tháng trước × 1,3 · riêng giữ chân 3s: rút ngắn 30% khoảng cách còn lại tới 100%</div></div>
       </div>
     </div>
 
