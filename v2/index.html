@@ -104,7 +104,7 @@ html[data-theme="dark"] .hero .chipbox{background:rgba(0,0,0,.2)}
 html[data-theme="dark"] .tile .tb{background:rgba(255,255,255,.1)}
 .tile .tb i{display:block;height:100%;border-radius:9px;background:var(--t1i)}
 .tile.c2 .tb i{background:var(--t2i)} .tile.c3 .tb i{background:var(--t3i)} .tile.c4 .tb i{background:var(--t4i)}
-.tile .pc{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--txt);opacity:.45}
+.tile .pcm{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--txt);opacity:.45}
 .tile .st{font-size:11.5px;font-weight:600}
 .up{color:var(--good)} .dn{color:var(--bad)}
 /* donut + legend */
@@ -113,9 +113,9 @@ html[data-theme="dark"] .tile .tb{background:rgba(255,255,255,.1)}
 .donut .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
 .donut .c b{font-size:26px;display:block;line-height:1} .donut .c span{font-size:11.5px;color:var(--mut)}
 .lg-list{display:flex;flex-direction:column;gap:9px;font-size:13px;flex:1}
-.lg-list div{display:flex;gap:8px;align-items:flex-start}
-.lg-list i{width:10px;height:10px;border-radius:50%;margin-top:4px;flex:0 0 10px}
-.lg-list b{display:block;font-size:12.5px;color:var(--mut);font-weight:500}
+.lg-list>div{display:flex;gap:8px;align-items:center}.lg-list>div>div{flex:1;display:flex;justify-content:space-between;gap:6px}
+.lg-list i{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.lg-list b{font-size:12.5px;color:var(--mut);font-weight:600;white-space:nowrap}
 /* calendar mini */
 .mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12.5px}
 .mcal .h{color:var(--mut);font-size:11.5px;padding:4px 0}
@@ -237,7 +237,7 @@ canvas{max-height:260px}
 </head>
 <body>
 <header class="topbar">
-  <div class="brandbox"><div class="lg" id="logoIc"></div><div><b>Mẹ Mít</b><small>Hạt lành từ tâm · Dashboard nội dung</small></div></div>
+  <div class="brandbox"><div class="lg" id="logoIc"></div><div><b>Mẹ Mít</b><small>Hạt lành từ tâm</small></div></div>
   <label class="search"><span id="srchIc"></span><input id="gSearch" type="text" placeholder="Tìm bài trong kế hoạch, bài đã đăng…" autocomplete="off"></label>
   <div class="tb-acts">
     <button class="icobtn" id="bellBtn" title="Việc quá hạn của tôi"></button>
@@ -740,7 +740,7 @@ function renderOverview(){
       <div class="ic">${ic(TI[m.id][0], 20)}</div>
       <div style="flex:1;min-width:0"><div class="lb">${m.label}</div><div class="v">${m.fmt(v)}</div>
         <div class="t">${dTxt} ${dTxt ? "· " : ""}Target ${t == null ? "–" : m.fmt(t)}</div>
-        <div class="tb"><i style="width:${w}%"></i>${isCur && m.id !== "hold3" && ratio != null ? `<span class="pc" style="left:${Math.min(100, paceFrac*100)}%"></span>` : ""}</div>
+        <div class="tb"><i style="width:${w}%"></i>${isCur && m.id !== "hold3" && ratio != null ? `<span class="pcm" style="left:${Math.min(100, paceFrac*100)}%" title="Mốc tiến độ"></span>` : ""}</div>
         <div class="st ${cls}">${stTxt}${ratio != null ? " · " + pct(ratio) : ""}</div></div></div>`;
   }).join("");
   const dueRows = S.plan.filter(r => r.key === k);
@@ -792,7 +792,7 @@ function renderOverview(){
         <div class="card"><div class="hd"><h2>${ic("zap")}Tiến độ kế hoạch</h2><button class="va" data-go="plan">Xem tất cả →</button></div>
           ${total ? `<div class="donutwrap"><div class="donut"><svg viewBox="0 0 140 140" width="140" height="140" style="transform:rotate(-90deg)"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--neu-bg)" stroke-width="14"/>${arcs}</svg>
             <div class="c"><div><b>${donePct == null ? "–" : pct(donePct)}</b><span>bài tới hạn<br>đã đăng</span></div></div></div>
-            <div class="lg-list">${segs.map(x => `<div><i style="background:${x.c}"></i><div>${x.l}<b>${x.n} bài</b></div></div>`).join("")}</div></div>
+            <div class="lg-list">${segs.map(x => `<div><i style="background:${x.c}"></i><div>${x.l}<b>${x.n}</b></div></div>`).join("")}</div></div>
             <div class="small muted" style="margin-top:10px">${total} bài trong kế hoạch · ${s.posts} bài đã lên page</div>` : '<div class="empty">Chưa có kế hoạch tháng này.</div>'}</div>
         <div class="card"><div class="hd"><h2>${ic("activity")}Hoạt động gần đây</h2><button class="va" data-go="content">Xem tất cả →</button></div>
           ${recent.map(x => { const pics = postPics(x); return `<div class="li">${pics.length ? avs(pics) : `<span class="av" style="background:var(--brand)">M</span>`}<div style="min-width:0"><div class="small"><b>${pics.length ? esc(pics.join(" & ")) : "Mẹ Mít"}</b> <span class="muted">đã đăng</span> <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc((x.title || "").slice(0, 52))}</a></div><div class="mt">${ago(x.date)} · ${fmt(x.views)} view</div></div></div>`; }).join("") || '<div class="empty">Chưa có bài.</div>'}</div>
