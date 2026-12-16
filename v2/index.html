@@ -117,7 +117,7 @@ html[data-theme="dark"] .tile .tb{background:rgba(255,255,255,.1)}
 .pg-lg button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card,#fff);color:inherit;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
 .pg-lg button:hover{border-color:var(--brand)}.pg-lg i{width:9px;height:9px;border-radius:50%}.pg-lg b{font-weight:700}
 .pg-kv{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
-.pg-kv>div{display:flex;justify-content:space-between;gap:10px}.pg-kv span{color:var(--mut)}.pg-kv b{text-align:right}
+.pg-kv>div{display:flex;justify-content:space-between;gap:10px}.pg-kv span{color:var(--mut);white-space:nowrap}.pg-kv b{text-align:right;white-space:nowrap}
 .cal-lg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;font-size:12.5px}
 .cal-lg .t{color:var(--mut);font-weight:600;margin-right:2px}
 .cal-lg button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:12.5px}
@@ -833,9 +833,9 @@ function renderOverview(){
             <div class="pg-bar" title="Vạch đen = số bài lẽ ra phải đăng tới hôm nay">${segs.map(x => `<i style="width:${x.n / Math.max(tgPosts, total) * 100}%;background:${x.c}" title="${x.l}: ${x.n}"></i>`).join("")}${isCur ? `<span class="pcm" style="left:${Math.min(100, dueN / Math.max(tgPosts, total) * 100)}%"></span>` : ""}</div>
             <div class="pg-lg">${segs.map(x => `<button data-plgo="${x.id}"><i style="background:${x.c}"></i>${x.l}<b>${x.n}</b></button>`).join("")}</div>
             <div class="pg-kv">
-              <div><span>Tới hạn đến ${isCur ? "hôm nay" : "cuối tháng"}</span><b>${dueN} bài · đã đăng ${cnt("done")}${donePct == null ? "" : " (" + pct(donePct) + ")"}</b></div>
-              ${isCur ? `<div><span>Còn phải đăng</span><b>${remainN} bài / ${remainD} ngày${remainD ? " ≈ " + fmt1(remainN / remainD) + " bài/ngày" : ""}</b></div>` : ""}
-              <div><span>Bài lên page tháng này</span><b>${s.posts} bài</b></div>
+              <div><span>Tới hạn ${isCur ? "đến nay" : "cả tháng"}</span><b>${cnt("done")}/${dueN} đã đăng${donePct == null ? "" : " · " + pct(donePct)}</b></div>
+              ${isCur ? `<div><span>Còn ${remainD} ngày</span><b>cần ${remainN} bài${remainD ? " · " + fmt1(remainN / remainD) + "/ngày" : ""}</b></div>` : ""}
+              <div><span>Lên page tháng này</span><b>${s.posts} bài</b></div>
             </div>` : '<div class="empty">Chưa có kế hoạch tháng này.</div>'}</div>
         <div class="card"><div class="hd"><h2>${ic("activity")}Hoạt động gần đây</h2><button class="va" data-go="content">Xem tất cả →</button></div>
           ${recent.map(x => { const pics = postPics(x); return `<div class="li">${pics.length ? avs(pics) : `<span class="av" style="background:var(--brand)">M</span>`}<div style="min-width:0"><div class="small"><b>${pics.length ? esc(pics.join(" & ")) : "Mẹ Mít"}</b> <span class="muted">đã đăng</span> <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc((x.title || "").slice(0, 52))}</a></div><div class="mt">${ago(x.date)} · ${fmt(x.views)} view</div></div></div>`; }).join("") || '<div class="empty">Chưa có bài.</div>'}</div>
