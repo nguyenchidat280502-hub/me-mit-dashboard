@@ -109,6 +109,20 @@ html[data-theme="dark"] .tile .tb{background:rgba(255,255,255,.1)}
 .up{color:var(--good)} .dn{color:var(--bad)}
 /* donut + legend */
 .donutwrap{display:flex;gap:16px;align-items:center}
+.pg-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.pg-top .big{font-size:30px}.pg-of{font-size:15px;color:var(--mut);font-weight:600}
+.pg-bar{position:relative;display:flex;gap:2px;height:14px;border-radius:7px;background:var(--neu-bg);margin:12px 0 10px;overflow:visible}
+.pg-bar i{display:block;height:100%;border-radius:4px}.pg-bar i:first-child{border-radius:7px 4px 4px 7px}
+.pg-bar .pcm{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--txt);border-radius:2px}
+.pg-lg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pg-lg button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card,#fff);color:inherit;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.pg-lg button:hover{border-color:var(--brand)}.pg-lg i{width:9px;height:9px;border-radius:50%}.pg-lg b{font-weight:700}
+.pg-kv{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.pg-kv>div{display:flex;justify-content:space-between;gap:10px}.pg-kv span{color:var(--mut)}.pg-kv b{text-align:right}
+.cal-lg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;font-size:12.5px}
+.cal-lg .t{color:var(--mut);font-weight:600;margin-right:2px}
+.cal-lg button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:12.5px}
+.cal-lg button.on{border-color:var(--brand);box-shadow:0 0 0 2px var(--good-bg)}
+.cal-lg i{width:14px;height:12px;border-radius:3px;border-left:3px solid}.cal-lg b{color:var(--mut);font-weight:700}
 .donut{position:relative;width:140px;height:140px;flex:0 0 140px}
 .donut .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
 .donut .c b{font-size:26px;display:block;line-height:1} .donut .c span{font-size:11.5px;color:var(--mut)}
@@ -766,8 +780,13 @@ function renderOverview(){
   const cnt = st => dueRows.filter(r => r.status === st).length;
   const segs = [["done", "Đã đăng", "var(--t1i)"], ["late", "Quá hạn", "var(--t3i)"], ["wait", "Chờ dữ liệu FB", "#a7b0aa"], ["up", "Sắp tới / chưa tới", "var(--t2i)"], ["nodate", "Chưa có ngày", "var(--t4i)"]]
     .map(([id, l, c]) => ({ id, l, c, n: id === "up" ? cnt("today") + cnt("soon") + cnt("next") : cnt(id) })).filter(x => x.n);
-  const total = dueRows.length, dueN = cnt("done") + cnt("late");
+  const total = dueRows.length, dueN = cnt("done") + cnt("late") + cnt("wait") + cnt("today");
   const donePct = dueN ? cnt("done") / dueN : null;
+  const tgSaved = S.targets[k] && S.targets[k].posts, tgPosts = tgSaved || total;
+  const tgSrc = tgSaved ? "" : '<span class="muted">(= số bài trong kế hoạch)</span>';
+  const remainD = isCur ? daysIn(k) - TODAY.getDate() + 1 : 0, remainN = Math.max(0, tgPosts - cnt("done"));
+  const pgLate = cnt("late"), pgCls = pgLate ? "bad" : (dueN && cnt("done") >= dueN ? "good" : "warn");
+  const pgTxt = pgLate ? "Chậm · " + pgLate + " bài quá hạn" : (dueN && cnt("done") >= dueN ? "Đúng tiến độ" : "Đang chờ số liệu");
   let off = 0; const R = 54, C = 2 * Math.PI * R;
   const arcs = segs.map(x => { const len = total ? x.n / total * C : 0; const a = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${x.c}" stroke-width="14" stroke-dasharray="${Math.max(0, len - 3)} ${C}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return a; }).join("");
   const recent = [...S.posts].sort((a, b) => b.date - a.date).slice(0, 4);
@@ -809,10 +828,15 @@ function renderOverview(){
           <div class="small muted" style="margin-bottom:6px">so với ${isCur ? elapsed + " ngày đầu tháng trước" : "tháng trước"} · ${s.nDays}/${daysIn(k)} ngày có số liệu</div>
           <canvas id="chDaily" role="img" aria-label="Reach theo ngày"></canvas></div>
         <div class="card"><div class="hd"><h2>${ic("zap")}Tiến độ kế hoạch</h2><button class="va" data-go="plan">Xem tất cả →</button></div>
-          ${total ? `<div class="donutwrap"><div class="donut"><svg viewBox="0 0 140 140" width="140" height="140" style="transform:rotate(-90deg)"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--neu-bg)" stroke-width="14"/>${arcs}</svg>
-            <div class="c"><div><b>${donePct == null ? "–" : pct(donePct)}</b><span>bài tới hạn<br>đã đăng</span></div></div></div>
-            <div class="lg-list">${segs.map(x => `<div><i style="background:${x.c}"></i><div>${x.l}<b>${x.n}</b></div></div>`).join("")}</div></div>
-            <div class="small muted" style="margin-top:10px">${total} bài trong kế hoạch · ${s.posts} bài đã lên page</div>` : '<div class="empty">Chưa có kế hoạch tháng này.</div>'}</div>
+          ${total ? `<div class="pg-top"><div><span class="big">${cnt("done")}</span><span class="pg-of"> / ${tgPosts} bài</span></div><span class="pill ${pgCls}">${pgTxt}</span></div>
+            <div class="small muted">Target tháng: <b>${tgPosts} bài</b> ${tgSrc}</div>
+            <div class="pg-bar" title="Vạch đen = số bài lẽ ra phải đăng tới hôm nay">${segs.map(x => `<i style="width:${x.n / Math.max(tgPosts, total) * 100}%;background:${x.c}" title="${x.l}: ${x.n}"></i>`).join("")}${isCur ? `<span class="pcm" style="left:${Math.min(100, dueN / Math.max(tgPosts, total) * 100)}%"></span>` : ""}</div>
+            <div class="pg-lg">${segs.map(x => `<button data-plgo="${x.id}"><i style="background:${x.c}"></i>${x.l}<b>${x.n}</b></button>`).join("")}</div>
+            <div class="pg-kv">
+              <div><span>Tới hạn đến ${isCur ? "hôm nay" : "cuối tháng"}</span><b>${dueN} bài · đã đăng ${cnt("done")}${donePct == null ? "" : " (" + pct(donePct) + ")"}</b></div>
+              ${isCur ? `<div><span>Còn phải đăng</span><b>${remainN} bài / ${remainD} ngày${remainD ? " ≈ " + fmt1(remainN / remainD) + " bài/ngày" : ""}</b></div>` : ""}
+              <div><span>Bài lên page tháng này</span><b>${s.posts} bài</b></div>
+            </div>` : '<div class="empty">Chưa có kế hoạch tháng này.</div>'}</div>
         <div class="card"><div class="hd"><h2>${ic("activity")}Hoạt động gần đây</h2><button class="va" data-go="content">Xem tất cả →</button></div>
           ${recent.map(x => { const pics = postPics(x); return `<div class="li">${pics.length ? avs(pics) : `<span class="av" style="background:var(--brand)">M</span>`}<div style="min-width:0"><div class="small"><b>${pics.length ? esc(pics.join(" & ")) : "Mẹ Mít"}</b> <span class="muted">đã đăng</span> <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc((x.title || "").slice(0, 52))}</a></div><div class="mt">${ago(x.date)} · ${fmt(x.views)} view</div></div></div>`; }).join("") || '<div class="empty">Chưa có bài.</div>'}</div>
       </div>
@@ -961,7 +985,9 @@ function planCal(rows, k){
     cells.push(`<div class="d ${d.getMonth() !== first.getMonth() ? "out" : ""} ${d.getTime() === TODAY.getTime() ? "today" : ""}"><div class="num">${DOW[d.getDay()]} ${d.getDate()}</div>${its.map(r => `<span class="it ${cls[r.status]}" data-detail="${esc(r.uid)}" title="${esc(r.topic)}">${esc(r.topic.slice(0, 48))}</span>`).join("")}</div>`);
   }
   const nod = rows.filter(r => !r.date);
-  return `<div class="cal">${["T2","T3","T4","T5","T6","T7","CN"].map(x => `<div class="h">${x}</div>`).join("")}${cells.join("")}</div>
+  const LG = [["done", "Đã đăng", ["done"]], ["late", "Quá hạn", ["late"]], ["soon", "Hôm nay / 2 ngày tới", ["today", "soon"]], ["next", "Chưa tới", ["next"]], ["wait", "Chờ dữ liệu FB", ["wait"]]];
+  const lg = `<div class="cal-lg"><span class="t">Chú thích:</span>${LG.map(([c, l, sts]) => `<button data-plgo="${sts[0]}" class="${sts.includes(S.planFilter.status) ? "on" : ""}" title="Bấm để lọc"><i class="it ${c}"></i>${l}<b>${rows.filter(r => sts.includes(r.status)).length}</b></button>`).join("")}</div>`;
+  return lg + `<div class="cal">${["T2","T3","T4","T5","T6","T7","CN"].map(x => `<div class="h">${x}</div>`).join("")}${cells.join("")}</div>
     ${nod.length ? `<div class="sec">Chưa có ngày (${nod.length})</div>${nod.map(r => `<span class="it wait" data-detail="${esc(r.uid)}" style="display:inline-block;margin-right:6px">${esc(r.topic.slice(0,60))}</span>`).join("")}` : ""}`;
 }
 function unplannedBlock(k){
@@ -971,6 +997,8 @@ function unplannedBlock(k){
     <table class="tbl cards"><tbody>${list.sort((a,b) => a.date - b.date).map(p => `<tr><td data-l="Ngày">${dd(p.date)}</td><td data-l="Bài"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title || "(không caption)")}</a></td><td data-l="Loại">${esc(p.type)}</td><td class="n" data-l="View">${fmt(p.views)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 document.addEventListener("click", e => {
+  const pg = e.target.closest("[data-plgo]");
+  if(pg){ const v = pg.dataset.plgo, st = v === "up" ? "" : v; S.planFilter.status = S.page === "plan" && S.planFilter.status === st ? "" : st; if(S.page !== "plan") go("plan"); else renderPlan(); return; }
   if(e.target.closest("[data-pclear]")){ Object.assign(S.planFilter, {pic:"", form:"", status:"", q:""}); renderPlan(); }
 });
 document.addEventListener("change", e => {
