@@ -45,6 +45,7 @@ html[data-theme="dark"] .side nav button.on{background:var(--brand-soft);color:#
 .btn.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
 .btn.sm{padding:4px 9px;font-size:12px;border-radius:8px}
 .btn:disabled{opacity:.5;cursor:default}
+.filters select{max-width:200px}
 select,input[type=text],input[type=email],input[type=number],input[type=date]{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 10px;font-size:13px}
 .banner{border-radius:12px;padding:11px 14px;margin:0 0 12px;font-size:13.5px;display:flex;gap:10px;align-items:flex-start}
 .banner.bad{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}
@@ -452,7 +453,7 @@ function planStatus(r){
   if(r.air) return "done";
   if(!r.date) return "nodate";
   if(r.date >= TODAY) return r.date.getTime() === TODAY.getTime() ? "today" : (r.date <= addDays(TODAY, 2) ? "soon" : "next");
-  if(S.lastPostDay && r.date > addDays(S.lastPostDay, -1)) return "wait"; // dữ liệu FB chưa về tới ngày này
+  if(S.lastPostDay && r.date > addDays(S.lastPostDay, -3)) return "wait"; // bài có thể đăng trễ tới 3 ngày mà dữ liệu FB chưa về tới
   return "late";
 }
 const STATUS = {
@@ -1034,6 +1035,7 @@ $("#syncBtn").onclick = async () => {
   toast("Đã gửi yêu cầu đồng bộ. Tải lại trang sau 2 đến 3 phút để thấy số mới.");
   setTimeout(() => { b.disabled = false; b.textContent = "⟳ Đồng bộ"; }, 60000);
 };
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if(h !== S.page && PAGES.some(p => p.id === h)) go(h); });
 async function boot(){
   const h = (location.hash || "").slice(1); if(PAGES.some(p => p.id === h)) S.page = h;
   go(S.page); initAuth();
