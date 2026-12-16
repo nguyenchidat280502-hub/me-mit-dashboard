@@ -302,7 +302,8 @@ const CFG = {
   planStart: [2026, 10],        // tháng đầu tiên có Media Plan
   growth: 1.3,                  // target tháng sau = thực tế tháng trước × 1,3
   staleDays: 2,                 // dữ liệu cũ hơn số ngày này → cảnh báo đỏ
-  picAlias: { "huy": "Công" },  // Huy đã nghỉ, Công thay (Đạt chốt 11/11/2026)
+  picAlias: { "huy": "Công" },
+  remindKey: { "Công": "Huy" },  // Muse vẫn lưu email của Công dưới nhãn "Huy"  // Huy đã nghỉ, Công thay (Đạt chốt 11/11/2026)
   people: ["Tuyền", "Như", "Vân", "Công", "Changgi", "Xuân Nhi"],
   firebase: {
     apiKey: "AIzaSyBihPcac4eDIcOPfMXUDHS6yZPNd8sRCz0",
@@ -1174,6 +1175,25 @@ function renderTeam(){
       <td><button class="btn sm" data-viewpic="${esc(s.p)}">Xem việc</button> <button class="btn sm" data-remind="${esc(s.p)}" title="Gửi email nhắc việc qua hệ thống cũ">✉️ Nhắc</button></td></tr>`; }).join("") || '<tr><td colspan="9" class="muted">Chưa có kế hoạch tháng này.</td></tr>'}
     </tbody></table><div id="remindMsg" class="small muted" style="margin-top:8px"></div></div>`;
 }
+async function watchRemind(sendPic, by, t0, pic, msg, btn){
+  const REASON = { "Không rõ email của PIC này": "chưa có email của bạn này trong hệ thống gửi mail" };
+  for(let i = 0; i < 16; i++){
+    await new Promise(r => setTimeout(r, 15000));
+    try {
+      const rows = parseCSV(await (await fetch(`https://docs.google.com/spreadsheets/d/${CFG.sysId}/gviz/tq?tqx=out:csv&headers=0&sheet=Mail%20Queue&_=${Date.now()}`)).text());
+      const mine = rows.filter(x => String(x[2]).trim() === sendPic && String(x[3]).trim() === by).pop();
+      if(!mine) continue;
+      const st = String(mine[4] || "").trim().toUpperCase(), res = String(mine[6] || "").trim();
+      if(st === "PENDING" || !st) continue;
+      if(st === "SENT"){ msg.innerHTML = `✅ Đã gửi mail nhắc <b>${esc(pic)}</b> lúc ${esc(mine[5] || "")}.`; }
+      else if(st === "SKIPPED"){ msg.innerHTML = `ℹ️ Chưa gửi lại cho <b>${esc(pic)}</b>: ${esc(res || "vừa được nhắc gần đây")}.`; }
+      else { msg.innerHTML = `⚠️ Không gửi được mail cho <b>${esc(pic)}</b>: ${esc(REASON[res] || res || st)}. Báo anh Đạt kiểm tra.`; }
+      btn.disabled = false; return;
+    } catch(e){}
+  }
+  msg.innerHTML = `⏳ Yêu cầu nhắc <b>${esc(pic)}</b> đã được ghi nhận nhưng hệ thống chưa xử lý sau 4 phút. Kiểm tra tab Mail Queue trong Sheet hệ thống.`;
+  btn.disabled = false;
+}
 document.addEventListener("click", async e => {
   const v = e.target.closest("[data-viewpic]"); if(v){ S.previewPic = v.dataset.viewpic; go("mine"); return; }
   const r = e.target.closest("[data-remind]");
@@ -1181,8 +1201,13 @@ document.addEventListener("click", async e => {
     const pic = r.dataset.remind;
     if(!confirm("Gửi email nhắc việc cho " + pic + " ngay bây giờ?")) return;
     r.disabled = true;
-    try { await fetch(CFG.webapp + "?action=remind&pic=" + encodeURIComponent(pic) + "&by=" + encodeURIComponent(S.auth.email), { mode: "no-cors" }); } catch(err){}
-    $("#remindMsg").textContent = "Đã gửi yêu cầu nhắc " + pic + ". Hệ thống gửi mail trong vài phút (xem tab Mail Log trong Sheet hệ thống).";
+    const sendPic = CFG.remindKey[pic] || pic;   // bộ máy gửi mail (Muse) còn dùng nhãn cũ
+    const by = S.auth.email || "dashboard";
+    const t0 = Date.now();
+    try { await fetch(CFG.webapp + "?action=remind&pic=" + encodeURIComponent(sendPic) + "&by=" + encodeURIComponent(by), { mode: "no-cors" }); } catch(err){}
+    const msg = $("#remindMsg");
+    msg.innerHTML = `⏳ Đã gửi yêu cầu nhắc <b>${esc(pic)}</b>, đang chờ hệ thống gửi mail (thường dưới 2 phút)…`;
+    watchRemind(sendPic, by, t0, pic, msg, r);
   }
   if(e.target.closest("[data-login]")) signIn();
 });
