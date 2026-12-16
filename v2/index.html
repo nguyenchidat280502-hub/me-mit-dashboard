@@ -303,7 +303,7 @@ const CFG = {
   growth: 1.3,                  // target tháng sau = thực tế tháng trước × 1,3
   staleDays: 2,                 // dữ liệu cũ hơn số ngày này → cảnh báo đỏ
   picAlias: { "huy": "Công" },
-  remindKey: { "Công": "Huy" },  // Muse vẫn lưu email của Công dưới nhãn "Huy"  // Huy đã nghỉ, Công thay (Đạt chốt 11/11/2026)
+  remindKey: {},  // Muse đã nhận cả "Công" lẫn "Huy" (16/12/2026) — để trống, gửi đúng tên  // Huy đã nghỉ, Công thay (Đạt chốt 11/11/2026)
   people: ["Tuyền", "Như", "Vân", "Công", "Changgi", "Xuân Nhi"],
   firebase: {
     apiKey: "AIzaSyBihPcac4eDIcOPfMXUDHS6yZPNd8sRCz0",
@@ -1185,7 +1185,7 @@ async function watchRemind(sendPic, by, t0, pic, msg, btn){
       if(!mine) continue;
       const st = String(mine[4] || "").trim().toUpperCase(), res = String(mine[6] || "").trim();
       if(st === "PENDING" || !st) continue;
-      if(st === "SENT"){ msg.innerHTML = `✅ Đã gửi mail nhắc <b>${esc(pic)}</b> lúc ${esc(mine[5] || "")}.`; }
+      if(st === "SENT"){ msg.innerHTML = `✅ Đã gửi mail nhắc <b>${esc(pic)}</b>${res ? " (" + esc(res.replace(/^Đã gửi /,"")) + ")" : ""} lúc ${esc(mine[5] || "")}.`; }
       else if(st === "SKIPPED"){ msg.innerHTML = `ℹ️ Chưa gửi lại cho <b>${esc(pic)}</b>: ${esc(res || "vừa được nhắc gần đây")}.`; }
       else { msg.innerHTML = `⚠️ Không gửi được mail cho <b>${esc(pic)}</b>: ${esc(REASON[res] || res || st)}. Báo anh Đạt kiểm tra.`; }
       btn.disabled = false; return;
