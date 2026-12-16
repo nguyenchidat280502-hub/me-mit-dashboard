@@ -219,16 +219,54 @@ function fetchVideos(posts) {
     try { len = Number(mmGet_(vid, { fields: 'length' }, cfg.token).length || 0) || ''; } catch (e) {}
     var row = [p.id, mmDay_(new Date(p.created_time)), title, views,
       Math.round(viewMs / 60000), Math.round(avgMs / 100) / 10, ret ? JSON.stringify(ret) : '', new Date(),
-      len ? Math.round(len * 10) / 10 : ''];
-    if (rowOf[p.id]) sh.getRange(rowOf[p.id], 1, 1, 9).setValues([row]);
+      len ? Math.round(len * 10) / 10 : ''].concat(mmVidExtra_(m));
+    if (rowOf[p.id]) sh.getRange(rowOf[p.id], 1, 1, 12).setValues([row]);
     else { sh.appendRow(row); rowOf[p.id] = sh.getLastRow(); }
     done++;
   });
   var n = Math.max(sh.getLastRow() - 1, 1);
-  if (!sh.getRange(1, 9).getValue()) sh.getRange(1, 9).setValue('Độ dài (giây)');
+  mmVidHead_(sh);
   sh.getRange(2, 2, n, 1).setNumberFormat('dd/MM/yyyy');
   sh.getRange(2, 8, n, 1).setNumberFormat('d/M/yyyy HH:mm');
   mmLog_('Video Insights: cập nhật ' + done + ' video');
+  return done;
+}
+
+/** Cột J–L của Video Insights: Follow từ video, Lượt phát, Lượt xem lại */
+function mmVidExtra_(m) {
+  var n = function (v) { return v == null || v === '' ? '' : Number(v) || 0; };
+  return [n(m.post_video_followers), n(m.fb_reels_total_plays), n(m.fb_reels_replay_count)];
+}
+function mmVidHead_(sh) {
+  var h = ['Độ dài (giây)', 'Follow từ video', 'Lượt phát', 'Lượt xem lại'];
+  if (sh.getRange(1, 9, 1, 4).getValues()[0].join('') !== h.join('')) sh.getRange(1, 9, 1, 4).setValues([h]);
+}
+/** Chạy 1 lần: cập nhật lại toàn bộ video cũ (độ dài + Follow từ video + lượt phát + xem lại) */
+function backfillVideoAll() {
+  var cfg = mmCfg_();
+  var sh = mmSheet_(MMFB.TAB_VID);
+  var last = sh.getLastRow();
+  if (last < 2) return 0;
+  mmVidHead_(sh);
+  var vals = sh.getRange(2, 1, last - 1, 12).getValues();
+  var done = 0, t0 = Date.now();
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i];
+    if (!r[0] || (r[8] !== '' && r[10] !== '')) continue;
+    if (Date.now() - t0 > 5 * 60 * 1000) { mmLog_('backfillVideoAll: dừng do quá 5 phút, chạy lại để làm tiếp'); break; }
+    try {
+      var a = mmGet_(String(r[0]), { fields: 'attachments{target{id}}' }, cfg.token);
+      var vid = a.attachments && a.attachments.data && a.attachments.data[0] && a.attachments.data[0].target && a.attachments.data[0].target.id;
+      if (!vid) continue;
+      var res = mmGet_(vid + '/video_insights', {}, cfg.token), m = {};
+      (res.data || []).forEach(function (x) { m[x.name] = x.values && x.values[0] ? x.values[0].value : null; });
+      var len = r[8] || Number(mmGet_(vid, { fields: 'length' }, cfg.token).length || 0) || '';
+      sh.getRange(i + 2, 9, 1, 4).setValues([[len ? Math.round(len * 10) / 10 : ''].concat(mmVidExtra_(m))]);
+      done++;
+    } catch (e) { mmLog_('Video ' + r[0] + ': ' + e.message); }
+  }
+  mmLog_('backfillVideoAll: ' + done + ' video');
+  try { SpreadsheetApp.getActiveSpreadsheet().toast('Đã cập nhật ' + done + ' video', 'Mẹ Mít', 5); } catch (e) {}
   return done;
 }
 

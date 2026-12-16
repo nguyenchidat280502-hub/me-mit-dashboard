@@ -437,7 +437,7 @@ async function loadTracking(){
   if(vids.status === "fulfilled"){
     vids.value.rows.forEach(r => {
       let ret = null; try { ret = JSON.parse(cv(r,6) || "null"); } catch(e){}
-      S.videos[cv(r,0)] = { views: num(cv(r,3)), minutes: num(cv(r,4)), avgSec: num(cv(r,5)), ret, len: num(cv(r,8)) };
+      S.videos[cv(r,0)] = { views: num(cv(r,3)), minutes: num(cv(r,4)), avgSec: num(cv(r,5)), ret, len: num(cv(r,8)), fol: num(cv(r,9)), plays: num(cv(r,10)), replays: num(cv(r,11)) };
     });
   }
   if(posts.status === "fulfilled"){
@@ -455,9 +455,10 @@ async function loadTracking(){
         // FB trả đường giữ chân theo 41 mốc % độ dài video (0, 2.5%, … 100%), KHÔNG phải theo giây → cần độ dài để ra giây thứ 3
         avgSec: v ? v.avgSec : null, len: v && v.len ? v.len : null,
         avgPct: v && v.len && v.avgSec != null ? Math.min(1, v.avgSec / v.len) : null,
+        fol: v && v.fol != null ? v.fol : null, replay: v && v.plays && v.replays != null ? v.replays / v.plays : null,
       };
     }).filter(p => p.id && p.date);
-    S.posts.forEach(p => { p.eng = p.reactions + p.comments + p.shares; p.title = firstLine(p.text); });
+    S.posts.forEach(p => { p.eng = p.reactions + p.comments + p.shares; p.title = firstLine(p.text); p.sc1k = p.views ? (p.shares + p.comments) / p.views * 1000 : null; });
     S.lastPostDay = S.posts.reduce((m, p) => (!m || p.date > m) ? day0(p.date) : m, null);
   } else S.errors.push("Không đọc được danh sách bài viết");
 }
@@ -1114,13 +1115,13 @@ function contentBase(to){
   const out = {};
   Object.entries(B).forEach(([k, a]) => {
     const pick = f => a.map(f).filter(x => x != null && isFinite(x));
-    out[k] = { n: a.length, views: pick(p => p.views), er: pick(p => p.er), avgPct: pick(p => p.avgPct), avgSec: pick(p => p.avgSec) };
+    out[k] = { n: a.length, views: pick(p => p.views), er: pick(p => p.er), sc1k: pick(p => p.sc1k), avgPct: pick(p => p.avgPct), avgSec: pick(p => p.avgSec) };
   });
   return out;
 }
 function scorePost(p, base){
   const b = base[FMTK(p)]; if(!b || b.n < 5) return null;
-  const parts = p.isVideo ? [prank(b.views, p.views), prank(b.avgPct, p.avgPct)] : [prank(b.views, p.views), prank(b.er, p.er)];
+  const parts = p.isVideo ? [prank(b.views, p.views), prank(b.avgPct, p.avgPct)] : [prank(b.views, p.views), prank(b.sc1k, p.sc1k)];
   const ok = parts.filter(x => x != null); return ok.length ? ok.reduce((a, c) => a + c, 0) / ok.length : null;
 }
 function renderContent(){
@@ -1141,11 +1142,11 @@ function renderContent(){
     ["Số bài", inRange.length, prevR.length, fmt],
     ["View TB / bài", avg(inRange.map(p => p.views)), avg(prevR.map(p => p.views)), fmt],
     ["Reach TB / bài", avg(inRange.map(p => p.reach).filter(x => x)), avg(prevR.map(p => p.reach).filter(x => x)), fmt],
-    ["Tỷ lệ tương tác TB", avg(inRange.map(p => p.er).filter(x => x != null)), avg(prevR.map(p => p.er).filter(x => x != null)), n => fmt1(n) + "%"],
-    ["Chia sẻ", sumF(inRange, p => p.shares), sumF(prevR, p => p.shares), fmt],
-    ["Click", sumF(inRange, p => p.clicks), sumF(prevR, p => p.clicks), fmt],
-    ["% thời lượng xem TB (video)", avg(vidsIn.map(p => p.avgPct).filter(x => x != null)), avg(vidsPrev.map(p => p.avgPct).filter(x => x != null)), n => pct(n)],
+    ["Share + Comment / 1.000 view", sumF(inRange, p => p.views) ? sumF(inRange, p => p.shares + p.comments) / sumF(inRange, p => p.views) * 1000 : null, sumF(prevR, p => p.views) ? sumF(prevR, p => p.shares + p.comments) / sumF(prevR, p => p.views) * 1000 : null, fmt1],
+    ["Follow từ video", vidsIn.some(p => p.fol != null) ? sumF(vidsIn, p => p.fol) : null, vidsPrev.some(p => p.fol != null) ? sumF(vidsPrev, p => p.fol) : null, fmt],
+    ["Tỷ lệ xem lại (video)", (() => { const a = vidsIn.filter(p => p.video && p.video.plays); return a.length ? sumF(a, p => p.video.replays) / sumF(a, p => p.video.plays) : null; })(), (() => { const a = vidsPrev.filter(p => p.video && p.video.plays); return a.length ? sumF(a, p => p.video.replays) / sumF(a, p => p.video.plays) : null; })(), n => pct(n)],
     ["Xem TB (video)", avg(vidsIn.map(p => p.avgSec).filter(x => x != null)), avg(vidsPrev.map(p => p.avgSec).filter(x => x != null)), n => fmt1(n) + " giây"],
+    ["% thời lượng xem TB (video)", avg(vidsIn.map(p => p.avgPct).filter(x => x != null)), avg(vidsPrev.map(p => p.avgPct).filter(x => x != null)), n => pct(n)],
   ];
   const kHtml = K.map(([l, v, pv, f]) => { const d = v != null && pv ? (v - pv) / Math.abs(pv) : null;
     return `<div class="stat"><div class="lb">${l}</div><div class="v">${v == null ? "–" : f(v)}</div><div class="small ${d == null ? "muted" : d >= 0 ? "up" : "dn"}">${d == null ? "chưa có kỳ trước" : (d >= 0 ? "↑ " : "↓ ") + pct(Math.abs(d)) + " so kỳ trước"}</div></div>`; }).join("");
@@ -1156,10 +1157,10 @@ function renderContent(){
   const bench = `<div class="grid g2">
     <div><div class="bh">🎬 Video/Reels <span class="muted small">(${bv ? bv.n : 0} video, 90 ngày)</span></div>
       <table class="tbl"><thead><tr><th>Chỉ số</th><th class="n">Yếu</th><th class="n">Trung vị</th><th class="n">Tốt</th></tr></thead><tbody>
-      ${benchRow("View", bv && bv.views, fmt)}${benchRow("Xem TB (giây)", bv && bv.avgSec, fmt1)}${benchRow("Xem TB (% độ dài)", bv && bv.avgPct, x => pct(x))}</tbody></table></div>
+      ${benchRow("View", bv && bv.views, fmt)}${benchRow("Xem TB (giây)", bv && bv.avgSec, fmt1)}${benchRow("Xem TB (% độ dài)", bv && bv.avgPct, x => pct(x))}${benchRow("Share+Comment / 1.000 view", bv && bv.sc1k, fmt1)}</tbody></table></div>
     <div><div class="bh">🖼️ Ảnh <span class="muted small">(${bi ? bi.n : 0} bài, 90 ngày)</span></div>
       <table class="tbl"><thead><tr><th>Chỉ số</th><th class="n">Yếu</th><th class="n">Trung vị</th><th class="n">Tốt</th></tr></thead><tbody>
-      ${benchRow("View", bi && bi.views, fmt)}${benchRow("Tỷ lệ tương tác", bi && bi.er, x => fmt1(x) + "%")}</tbody></table>
+      ${benchRow("View", bi && bi.views, fmt)}${benchRow("Share+Comment / 1.000 view", bi && bi.sc1k, fmt1)}</tbody></table>
       <div class="note-box"><b>1 video được tính là TỐT</b> khi điểm chung (view + % thời lượng xem) nằm trong nhóm 25% cao nhất của kênh.${bv && bv.views.length ? ` Mốc dễ nhớ: <b>≥ ${th(bv.views, .75, fmt)} view</b>, <b>xem TB ≥ ${th(bv.avgPct, .75, x => pct(x))} độ dài</b> (≈ ${th(bv.avgSec, .75, fmt1)} giây).` : ""} Ngưỡng tự cập nhật theo dữ liệu kênh.<br><span class="muted">“% lượt xem qua giây 3” Facebook chỉ hiện trong Meta Business Suite, API không trả về nên dashboard không tự đo được.</span></div></div></div>`;
   // giờ & thứ
   const hFrom = addDays(C.to, -90);
@@ -1183,7 +1184,7 @@ function renderContent(){
   const dimF = { topic: p => p.topic, series: p => p.plan ? (p.plan.series || "Không thuộc series") : null, type: FMTK, pic: p => p.plan ? (p.plan.picC || "Chưa ghi") : null, appear: p => p.appear, slot: p => slotOf(p.date), dow: p => DOWL[p.date.getDay()] }[C.by] || (p => p.topic);
   const withDim = inRange.filter(p => dimF(p) != null);
   const gMap = {}; withDim.forEach(p => (gMap[dimF(p)] = gMap[dimF(p)] || []).push(p));
-  const gRows = Object.entries(gMap).map(([g, a]) => ({ g, n: a.length, avgV: avg(a.map(p => p.views)), med: median(a.map(p => p.views)), er: avg(a.map(p => p.er).filter(x => x != null)),
+  const gRows = Object.entries(gMap).map(([g, a]) => ({ g, n: a.length, avgV: avg(a.map(p => p.views)), med: median(a.map(p => p.views)), er: (() => { const v = a.reduce((x, p) => x + p.views, 0); return v ? a.reduce((x, p) => x + p.shares + p.comments, 0) / v * 1000 : null; })(), fol: a.some(p => p.fol != null) ? a.reduce((x, p) => x + (p.fol || 0), 0) : null,
     h3: avg(a.filter(p => p.isVideo).map(p => p.avgPct).filter(x => x != null)), good: a.filter(p => p.score != null && p.score >= 0.75).length, graded: a.filter(p => p.score != null).length })).sort((a, b) => (b.med || 0) - (a.med || 0));
   const needPlan = C.by === "series" || C.by === "pic";
   // video
@@ -1223,24 +1224,24 @@ function renderContent(){
       <div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${[["topic","Chủ đề"],["series","Series (từ kế hoạch)"],["type","Định dạng"],["pic","Người làm content"],["appear","Mẹ Mít xuất hiện"],["slot","Khung giờ"],["dow","Thứ"]].map(([v,l]) => `<button data-cby="${v}" class="${C.by === v ? "on" : ""}">${l}</button>`).join("")}</div>
       ${needPlan ? `<p class="hint">Chỉ tính ${withDim.length}/${inRange.length} bài đã ghép được với kế hoạch (có Link Air hoặc tự ghép).</p>` : ""}
       <div style="position:relative;height:220px"><canvas id="chGroups" role="img" aria-label="Trung vị view theo nhóm"></canvas></div>
-      <div class="scroll" style="margin-top:12px"><table class="tbl cards"><thead><tr><th>Nhóm</th><th class="n">Số bài</th><th class="n">Trung vị view</th><th class="n">View TB</th><th class="n">Tỷ lệ TT</th><th class="n">% xem TB (video)</th><th class="n">% bài Tốt</th></tr></thead><tbody>
-      ${gRows.map(r => `<tr><td data-l="Nhóm"><b>${esc(r.g)}</b>${r.n < 3 ? ' <span class="pill neu">ít bài</span>' : ""}</td><td class="n" data-l="Số bài">${r.n}</td><td class="n" data-l="Trung vị"><b>${fmt(r.med)}</b></td><td class="n" data-l="View TB">${fmt(r.avgV)}</td><td class="n" data-l="Tỷ lệ TT">${r.er == null ? "–" : fmt1(r.er) + "%"}</td><td class="n" data-l="% xem TB">${pct(r.h3)}</td><td class="n" data-l="% Tốt">${r.graded ? pct(r.good / r.graded) : "–"}</td></tr>`).join("") || '<tr><td colspan="7" class="muted">Chưa có dữ liệu.</td></tr>'}
+      <div class="scroll" style="margin-top:12px"><table class="tbl cards"><thead><tr><th>Nhóm</th><th class="n">Số bài</th><th class="n">Trung vị view</th><th class="n">View TB</th><th class="n">Share+Cmt /1.000</th><th class="n">% xem TB (video)</th><th class="n">Follow</th><th class="n">% bài Tốt</th></tr></thead><tbody>
+      ${gRows.map(r => `<tr><td data-l="Nhóm"><b>${esc(r.g)}</b>${r.n < 3 ? ' <span class="pill neu">ít bài</span>' : ""}</td><td class="n" data-l="Số bài">${r.n}</td><td class="n" data-l="Trung vị"><b>${fmt(r.med)}</b></td><td class="n" data-l="View TB">${fmt(r.avgV)}</td><td class="n" data-l="Share+Cmt/1.000">${r.er == null ? "–" : fmt1(r.er)}</td><td class="n" data-l="% xem TB">${pct(r.h3)}</td><td class="n" data-l="Follow">${r.fol == null ? "–" : fmt(r.fol)}</td><td class="n" data-l="% Tốt">${r.graded ? pct(r.good / r.graded) : "–"}</td></tr>`).join("") || '<tr><td colspan="8" class="muted">Chưa có dữ liệu.</td></tr>'}
       </tbody></table></div></div>
 
     <div class="card"><h2>${ic("play")}Video: xem được bao lâu</h2>
-      <p class="hint">Số liệu khớp Meta Business Suite: View = lượt phát Reels · Xem TB = thời gian xem trung bình · % xem = Xem TB ÷ độ dài video. Màu xanh = thuộc 25% tốt nhất kênh, đỏ = 25% kém nhất. ${goodV.length} video Tốt / ${goodV.length + restV.length} video có đánh giá.</p>
-      <div class="scroll" style="max-height:440px"><table class="tbl cards"><thead><tr><th>Video</th>${[["date","Ngày"],["views","View"],["avgSec","Xem TB"],["avgPct","% xem"],["len","Độ dài"],["score","Đánh giá"]].map(([k2,l]) => `<th class="s n" data-vsort="${k2}">${l}${sortKey === k2 ? " ▼" : ""}</th>`).join("")}</tr></thead><tbody>
+      <p class="hint">Số liệu khớp Meta Business Suite: View = lượt phát Reels · Xem TB = thời gian xem trung bình · % xem = Xem TB ÷ độ dài video · Xem lại = % lượt phát là xem lại · Follow = số người bấm theo dõi từ video. Màu xanh = thuộc 25% tốt nhất kênh, đỏ = 25% kém nhất. ${goodV.length} video Tốt / ${goodV.length + restV.length} video có đánh giá.</p>
+      <div class="scroll" style="max-height:440px"><table class="tbl cards"><thead><tr><th>Video</th>${[["date","Ngày"],["views","View"],["avgSec","Xem TB"],["avgPct","% xem"],["replay","Xem lại"],["fol","Follow"],["len","Độ dài"],["score","Đánh giá"]].map(([k2,l]) => `<th class="s n" data-vsort="${k2}">${l}${sortKey === k2 ? " ▼" : ""}</th>`).join("")}</tr></thead><tbody>
       ${vids.map(p => { const b = base["Video/Reels"]; const cl = (a, v) => { const r = prank(a || [], v); return r == null ? "" : r >= .75 ? "good" : r < .25 ? "bad" : ""; };
         return `<tr><td data-l="Video"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title || "(không caption)")}</a><div class="small muted">${esc(p.topic)}${p.plan && p.plan.series ? " · " + esc(p.plan.series) : ""} · ${slotOf(p.date)}</div></td>
-        <td data-l="Ngày" style="white-space:nowrap">${DOW[p.date.getDay()]} ${dd(p.date)}</td><td class="n ${cl(b && b.views, p.views)}" data-l="View">${fmt(p.views)}</td><td class="n ${cl(b && b.avgSec, p.avgSec)}" data-l="Xem TB">${p.avgSec == null ? "–" : fmt1(p.avgSec) + "s"}</td><td class="n ${cl(b && b.avgPct, p.avgPct)}" data-l="% xem">${pct(p.avgPct)}</td><td class="n" data-l="Độ dài">${p.len ? fmt(p.len) + "s" : "–"}</td><td class="n" data-l="Đánh giá">${gPill(p.score)}</td></tr>`; }).join("") || '<tr><td colspan="7" class="muted">Chưa có video trong kỳ.</td></tr>'}
+        <td data-l="Ngày" style="white-space:nowrap">${DOW[p.date.getDay()]} ${dd(p.date)}</td><td class="n ${cl(b && b.views, p.views)}" data-l="View">${fmt(p.views)}</td><td class="n ${cl(b && b.avgSec, p.avgSec)}" data-l="Xem TB">${p.avgSec == null ? "–" : fmt1(p.avgSec) + "s"}</td><td class="n ${cl(b && b.avgPct, p.avgPct)}" data-l="% xem">${pct(p.avgPct)}</td><td class="n" data-l="Xem lại">${pct(p.replay)}</td><td class="n" data-l="Follow">${p.fol == null ? "–" : `<b>${fmt(p.fol)}</b>`}</td><td class="n" data-l="Độ dài">${p.len ? fmt(p.len) + "s" : "–"}</td><td class="n" data-l="Đánh giá">${gPill(p.score)}</td></tr>`; }).join("") || '<tr><td colspan="9" class="muted">Chưa có video trong kỳ.</td></tr>'}
       </tbody></table></div>
       ${vids.some(p => !p.len) ? `<p class="hint" style="margin-top:8px">${vids.filter(p => !p.len).length} video chưa có độ dài nên chưa tính được % xem. Số liệu tự đủ sau lần cập nhật FB kế tiếp.</p>` : ""}</div>
 
-    <div class="card"><h2>${ic("list")}Tất cả bài trong kỳ (${inRange.length})</h2><p class="hint">Bấm tiêu đề cột để sắp xếp. Cột Đánh giá so bài với chuẩn kênh cùng định dạng.</p>
+    <div class="card"><h2>${ic("list")}Tất cả bài trong kỳ (${inRange.length})</h2><p class="hint">Bấm tiêu đề cột để sắp xếp. Đánh giá: video = view + % xem TB, ảnh = view + share/comment, so với chuẩn kênh cùng định dạng. Cảm xúc, bình luận, chia sẻ, click nằm ở dòng nhỏ dưới tên bài.</p>
       <div class="scroll"><table class="tbl cards"><thead><tr>
-        ${[["title","Bài"],["date","Ngày"],["topic","Chủ đề"],["views","View"],["reach","Reach"],["reactions","Cảm xúc"],["comments","Bình luận"],["shares","Chia sẻ"],["clicks","Click"],["er","Tỷ lệ TT"],["score","Đánh giá"]].map(([k2,l]) => `<th class="s ${["views","reach","reactions","comments","shares","clicks","er","score"].includes(k2) ? "n" : ""}" data-csort="${k2}">${l}${C.sort === k2 ? (C.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}
+        ${[["title","Bài"],["date","Ngày"],["views","View"],["reach","Reach"],["avgPct","% xem TB"],["sc1k","Share+Cmt /1.000 view"],["fol","Follow từ video"],["score","Đánh giá"]].map(([k2,l]) => `<th class="s ${["views","reach","avgPct","sc1k","fol","score"].includes(k2) ? "n" : ""}" data-csort="${k2}">${l}${C.sort === k2 ? (C.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}
       </tr></thead><tbody>
-      ${sorted.map(p => `<tr><td data-l="Bài"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title || "(không caption)")}</a><div class="small muted">${esc(FMTK(p))}${p.plan ? " · " + esc(p.plan.picC || "") + (p.plan.series ? " · " + esc(p.plan.series) : "") : ""}${p.appear && p.appear !== "Chưa gắn nhãn" ? " · " + esc(p.appear) : ""}</div></td><td data-l="Ngày" style="white-space:nowrap">${DOW[p.date.getDay()]} ${dd(p.date)} <span class="muted small">${String(p.date.getHours()).padStart(2,"0")}h</span></td><td data-l="Chủ đề">${esc(p.topic)}</td><td class="n" data-l="View"><b>${fmt(p.views)}</b></td><td class="n" data-l="Reach">${fmt(p.reach)}</td><td class="n" data-l="Cảm xúc">${fmt(p.reactions)}</td><td class="n" data-l="Bình luận">${fmt(p.comments)}</td><td class="n" data-l="Chia sẻ">${fmt(p.shares)}</td><td class="n" data-l="Click">${fmt(p.clicks)}</td><td class="n" data-l="Tỷ lệ TT">${p.er == null ? "–" : fmt1(p.er) + "%"}</td><td class="n" data-l="Đánh giá">${gPill(p.score)}</td></tr>`).join("")}
+      ${sorted.map(p => `<tr><td data-l="Bài"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title || "(không caption)")}</a><div class="small muted">${esc(FMTK(p))} · ${esc(p.topic)}${p.plan ? " · " + esc(p.plan.picC || "") + (p.plan.series ? " · " + esc(p.plan.series) : "") : ""}</div><div class="small muted">❤ ${fmt(p.reactions)} · 💬 ${fmt(p.comments)} · ↗ ${fmt(p.shares)} · click ${fmt(p.clicks)}${p.er != null ? " · ER " + fmt1(p.er) + "%" : ""}</div></td><td data-l="Ngày" style="white-space:nowrap">${DOW[p.date.getDay()]} ${dd(p.date)} <span class="muted small">${String(p.date.getHours()).padStart(2,"0")}h</span></td><td class="n" data-l="View"><b>${fmt(p.views)}</b></td><td class="n" data-l="Reach">${fmt(p.reach)}</td><td class="n" data-l="% xem TB">${p.isVideo ? pct(p.avgPct) : '<span class="muted">ảnh</span>'}</td><td class="n" data-l="Share+Cmt/1.000">${p.sc1k == null ? "–" : fmt1(p.sc1k)}</td><td class="n" data-l="Follow">${p.isVideo ? (p.fol == null ? "–" : fmt(p.fol)) : '<span class="muted">–</span>'}</td><td class="n" data-l="Đánh giá">${gPill(p.score)}</td></tr>`).join("")}
       </tbody></table></div></div>
 
     <div class="card"><h2>${ic("chart")}So sánh trước/sau ngày đổi bộ nội dung</h2>
