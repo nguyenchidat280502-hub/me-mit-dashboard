@@ -1162,7 +1162,8 @@ function renderContent(){
       ${benchRow("View", bi && bi.views, fmt)}${benchRow("Tỷ lệ tương tác", bi && bi.er, x => fmt1(x) + "%")}</tbody></table>
       <div class="note-box"><b>1 video được tính là TỐT</b> khi điểm chung (view + giữ chân 3s + % xem) nằm trong nhóm 25% cao nhất của kênh.${bv && bv.views.length ? ` Mốc dễ nhớ: <b>≥ ${th(bv.views, .75, fmt)} view</b>, <b>giữ 3s ≥ ${th(bv.hold3, .75, x => pct(x))}</b>, <b>xem TB ≥ ${th(bv.avgSec, .75, fmt1)} giây</b>.` : ""} Ngưỡng tự cập nhật theo dữ liệu kênh.</div></div></div>`;
   // giờ & thứ
-  const heatSrc = C.fk === "all" ? all : inRange;
+  const hFrom = addDays(C.to, -90);
+  const heatSrc = S.posts.filter(p => p.date >= hFrom && day0(p.date) <= C.to && (C.fk === "all" || FMTK(p) === C.fk));
   const cell = {}; heatSrc.forEach(p => { const k = p.date.getDay() + "|" + slotOf(p.date); (cell[k] = cell[k] || []).push(p.views); });
   const medAll = median(heatSrc.map(p => p.views)) || 1;
   const days = [1, 2, 3, 4, 5, 6, 0];
@@ -1176,7 +1177,7 @@ function renderContent(){
     </tbody></table></div>`;
   const bestCells = Object.entries(cell).filter(([, a]) => a.length >= 3).map(([k, a]) => { const [d, s] = k.split("|"); return { t: DOW[d] + " " + s, m: median(a), n: a.length }; }).sort((a, b) => b.m - a.m);
   const slotStats = SLOTS.map(s => { const a = heatSrc.filter(p => slotOf(p.date) === s[2]).map(p => p.views); return { s: s[2], n: a.length, m: median(a) }; }).filter(x => x.n >= 3).sort((a, b) => b.m - a.m);
-  const heatNote = heatSrc.length < 15 ? "Kỳ đang chọn có ít bài, nên chọn khoảng 60–90 ngày để kết luận giờ đăng." :
+  const heatNote = heatSrc.length < 15 ? "Chưa đủ bài để kết luận giờ đăng." :
     `${slotStats.length ? `Khung giờ tốt nhất: <b>${slotStats[0].s}</b> (trung vị ${fmt(slotStats[0].m)} view, ${slotStats[0].n} bài)${slotStats.length > 1 ? `, kém nhất: <b>${slotStats[slotStats.length - 1].s}</b> (${fmt(slotStats[slotStats.length - 1].m)} view)` : ""}.` : ""} ${bestCells.length ? `Ô tốt nhất có ≥3 bài: <b>${bestCells[0].t}</b> (${fmt(bestCells[0].m)} view).` : ""}`;
   // theo nhóm
   const dimF = { topic: p => p.topic, series: p => p.plan ? (p.plan.series || "Không thuộc series") : null, type: FMTK, pic: p => p.plan ? (p.plan.picC || "Chưa ghi") : null, appear: p => p.appear, slot: p => slotOf(p.date), dow: p => DOWL[p.date.getDay()] }[C.by] || (p => p.topic);
@@ -1217,20 +1218,20 @@ function renderContent(){
       ${bench}</div>
 
     <div class="card"><h2>${ic("cal")}Giờ & thứ đăng hiệu quả</h2>
-      <p class="hint">Mỗi ô = <b>trung vị view</b> của các bài đăng vào khung đó (dùng trung vị để 1 bài viral không làm lệch). Xanh đậm = cao hơn trung vị chung ≥30% · xanh nhạt = cao hơn · vàng = thấp hơn tới 30% · đỏ = thấp hơn quá 30% · xám = mới 1 bài, chưa kết luận.</p>
+      <p class="hint">Luôn tính trên <b>90 ngày tới ${dd(C.to)}</b> (${heatSrc.length} bài${C.fk === "all" ? "" : ", chỉ " + esc(C.fk)}) để đủ bài mà kết luận. Mỗi ô = <b>trung vị view</b> của các bài đăng vào khung đó (dùng trung vị để 1 bài viral không làm lệch). Xanh đậm = cao hơn trung vị chung ≥30% · xanh nhạt = cao hơn · vàng = thấp hơn tới 30% · đỏ = thấp hơn quá 30% · xám = mới 1 bài, chưa kết luận.</p>
       ${heat}<div class="note-box" style="margin-top:10px">${heatNote}</div></div>
 
     <div class="card"><h2>${ic("chart")}Hiệu quả theo nhóm</h2>
       <div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${[["topic","Chủ đề"],["series","Series (từ kế hoạch)"],["type","Định dạng"],["pic","Người làm content"],["appear","Mẹ Mít xuất hiện"],["slot","Khung giờ"],["dow","Thứ"]].map(([v,l]) => `<button data-cby="${v}" class="${C.by === v ? "on" : ""}">${l}</button>`).join("")}</div>
       ${needPlan ? `<p class="hint">Chỉ tính ${withDim.length}/${inRange.length} bài đã ghép được với kế hoạch (có Link Air hoặc tự ghép).</p>` : ""}
-      <canvas id="chGroups" role="img" aria-label="Trung vị view theo nhóm" height="110"></canvas>
+      <div style="position:relative;height:220px"><canvas id="chGroups" role="img" aria-label="Trung vị view theo nhóm"></canvas></div>
       <div class="scroll" style="margin-top:12px"><table class="tbl cards"><thead><tr><th>Nhóm</th><th class="n">Số bài</th><th class="n">Trung vị view</th><th class="n">View TB</th><th class="n">Tỷ lệ TT</th><th class="n">Giữ 3s (video)</th><th class="n">% bài Tốt</th></tr></thead><tbody>
       ${gRows.map(r => `<tr><td data-l="Nhóm"><b>${esc(r.g)}</b>${r.n < 3 ? ' <span class="pill neu">ít bài</span>' : ""}</td><td class="n" data-l="Số bài">${r.n}</td><td class="n" data-l="Trung vị"><b>${fmt(r.med)}</b></td><td class="n" data-l="View TB">${fmt(r.avgV)}</td><td class="n" data-l="Tỷ lệ TT">${r.er == null ? "–" : fmt1(r.er) + "%"}</td><td class="n" data-l="Giữ 3s">${pct(r.h3)}</td><td class="n" data-l="% Tốt">${r.graded ? pct(r.good / r.graded) : "–"}</td></tr>`).join("") || '<tr><td colspan="7" class="muted">Chưa có dữ liệu.</td></tr>'}
       </tbody></table></div></div>
 
     <div class="card"><h2>${ic("play")}Video: giữ chân người xem</h2>
       <p class="hint">Đường giữ chân: trục ngang là % độ dài video, trục dọc là % người xem còn ở lại. So video <b>Tốt</b> (${goodV.length}) với các video còn lại (${restV.length}). Chỗ hai đường tách xa nhau là đoạn video tốt giữ người hơn.</p>
-      ${cGood || cRest ? '<canvas id="chRet" role="img" aria-label="Đường giữ chân trung bình" height="90"></canvas>' : ""}
+      ${cGood || cRest ? '<div style="position:relative;height:240px"><canvas id="chRet" role="img" aria-label="Đường giữ chân trung bình"></canvas></div>' : ""}
       <div class="legend" style="margin:6px 0 10px"><span><i style="background:var(--series-1)"></i>Video Tốt</span><span><i style="background:var(--series-2)"></i>Video còn lại</span></div>
       <div class="scroll" style="max-height:440px"><table class="tbl cards"><thead><tr><th>Video</th>${[["date","Ngày"],["views","View"],["hold3","Giữ 3s"],["avgSec","Xem TB"],["avgPct","% xem"],["vdone","Xem hết"],["len","Độ dài"],["score","Đánh giá"]].map(([k2,l]) => `<th class="s n" data-vsort="${k2}">${l}${sortKey === k2 ? " ▼" : ""}</th>`).join("")}</tr></thead><tbody>
       ${vids.map(p => { const b = base["Video/Reels"]; const cl = (a, v) => { const r = prank(a || [], v); return r == null ? "" : r >= .75 ? "good" : r < .25 ? "bad" : ""; };
@@ -1254,11 +1255,11 @@ function renderContent(){
       </tbody></table></div>`;
   const c = chartBase();
   mkChart("chGroups", { type: "bar", data: { labels: gRows.map(r => r.g), datasets: [{ label: "Trung vị view", data: gRows.map(r => Math.round(r.med || 0)), backgroundColor: c.s1, borderRadius: 4, maxBarThickness: 34 }] },
-    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: q => `Trung vị ${fmt(q.raw)} view (${gRows[q.dataIndex].n} bài)` } } } } });
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: q => `Trung vị ${fmt(q.raw)} view (${gRows[q.dataIndex].n} bài)` } } } } });
   if(cGood || cRest) mkChart("chRet", { type: "line", data: { labels: Array.from({ length: 41 }, (_, i) => i % 4 === 0 ? (i * 2.5) + "%" : ""), datasets: [
     cGood && { label: "Video Tốt", data: cGood.map(x => x == null ? null : Math.round(x * 1000) / 10), borderColor: c.s1, borderWidth: 2, pointRadius: 0, tension: .3 },
     cRest && { label: "Video còn lại", data: cRest.map(x => x == null ? null : Math.round(x * 1000) / 10), borderColor: c.s2, borderWidth: 2, pointRadius: 0, tension: .3 } ].filter(Boolean) },
-    options: { scales: { x: { grid: { display: false }, ticks: { color: c.txt, autoSkip: false, maxRotation: 0 } }, y: { beginAtZero: true, max: 100, grid: { color: c.grid }, border: { display: false }, ticks: { color: c.txt, callback: v => v + "%" } } },
+    options: { maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { color: c.txt, autoSkip: false, maxRotation: 0 } }, y: { beginAtZero: true, max: 100, grid: { color: c.grid }, border: { display: false }, ticks: { color: c.txt, callback: v => v + "%" } } },
       plugins: { legend: { display: false }, tooltip: { callbacks: { title: q => "Tại " + (q[0].dataIndex * 2.5) + "% độ dài", label: q => q.dataset.label + ": còn " + q.raw + "% người xem" } } } } });
   const upd = () => { const f = $("#cFrom").value, t = $("#cTo").value, s = $("#cSplit").value; if(f) C.from = new Date(f + "T00:00"); if(t) C.to = new Date(t + "T00:00"); if(s) C.split = new Date(s + "T00:00"); renderContent(); };
   ["cFrom","cTo","cSplit"].forEach(id => $("#" + id).addEventListener("change", upd));
