@@ -84,8 +84,10 @@ function fetchPageInsights() {
                  'page_daily_unfollows_unique', 'page_views_total', 'page_post_engagements'];
   var byDay = {};
   // API cho tối đa ~90 ngày mỗi lần gọi
-  for (var s = new Date(since); s < today; s = new Date(s.getTime() + 89 * 864e5)) {
-    var u = new Date(Math.min(s.getTime() + 89 * 864e5, today.getTime()));
+  // until tính tới NGÀY MAI: FB trả mốc end_time <= until, nên until = hôm nay chỉ ra tới ngày kia (trễ 2 ngày)
+  var tmr = new Date(today.getTime() + 864e5);
+  for (var s = new Date(since); s < tmr; s = new Date(s.getTime() + 89 * 864e5)) {
+    var u = new Date(Math.min(s.getTime() + 89 * 864e5, tmr.getTime()));
     var res = mmGet_(cfg.pageId + '/insights', {
       metric: metrics.join(','), period: 'day',
       since: Utilities.formatDate(s, 'UTC', 'yyyy-MM-dd'),
