@@ -203,6 +203,18 @@ html[data-theme="dark"] .q6{background:#2a2442}
 .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.info{background:var(--info-bg);color:var(--info)} .pill.neu{background:var(--neu-bg);color:var(--mut)}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
 .stat .lb{font-size:12px;color:var(--mut)} .stat .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.dx-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.dx-bar select,.dx-bar input[type=date]{font:inherit;font-size:14px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--txt)}
+.dx-bar .rng{font-size:13px;color:var(--mut)}.dx-sw{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer}
+.dx-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px;background:var(--card)}
+@media(max-width:1100px){.dx-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.dx-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dx-t{all:unset;cursor:pointer;padding:14px 16px;border-right:1px solid var(--line);border-bottom:3px solid transparent;transition:background .15s}
+.dx-t:hover{background:var(--brand-soft)}.dx-t.on{border-bottom-color:var(--brand);background:var(--brand-soft)}
+.dx-t .l{font-size:12.5px;color:var(--mut);font-weight:600;display:flex;gap:4px;align-items:center}.dx-t .v{font-size:24px;font-weight:800;margin:4px 0 2px}
+.dx-t .d{font-size:12.5px;font-weight:700}.dx-t .d.up{color:var(--good)}.dx-t .d.dn{color:var(--bad)}.dx-t .d.eq{color:var(--mut)}
+.dx-lg{display:flex;gap:16px;font-size:12.5px;color:var(--mut);margin:0 0 8px}.dx-lg i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.dx-brk{display:grid;gap:8px}.dx-brk .r{display:grid;grid-template-columns:110px 1fr 120px;gap:10px;align-items:center;font-size:13px}
+.dx-brk .t{height:12px;background:var(--neu-bg);border-radius:6px;overflow:hidden}.dx-brk .f{height:100%;background:var(--series-1);border-radius:6px}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
 .tbl th,.tbl td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .tbl th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap;position:sticky;top:0;background:var(--card);z-index:1}
@@ -311,6 +323,7 @@ canvas{max-height:260px}
     <div id="banners"></div>
     <section class="page" id="p-overview"></section>
     <section class="page" id="p-plan"></section>
+    <section class="page" id="p-data"></section>
     <section class="page" id="p-content"></section>
     <section class="page" id="p-mine"></section>
     <section class="page" id="p-team"></section>
@@ -426,6 +439,7 @@ const S = {
   auth: { user: null, email: "", role: "anon", pic: "", name: "", ready: false },
   previewPic: "", // chủ kênh xem thử "Việc của tôi" theo PIC
   planFilter: { pic: "", form: "", status: "", q: "", view: "table" },
+  data: { preset: "28", from: null, to: null, cmp: true, m: "imp", topSort: "views" },
   content: { from: null, to: null, split: new Date(2026, 11, 1), by: "topic", sort: "views", dir: -1 },
 };
 const charts = {};
@@ -705,6 +719,7 @@ const ic = (n, s) => `<svg class="i" viewBox="0 0 24 24" ${s ? `style="width:${s
 const PAGES = [
   { id: "overview", icon: "home", label: "Tổng quan", short: "Tổng quan" },
   { id: "plan", icon: "cal", label: "Kế hoạch", short: "Kế hoạch" },
+  { id: "data", icon: "db", label: "Dữ liệu", short: "Dữ liệu" },
   { id: "content", icon: "chart", label: "Hiệu quả nội dung", short: "Nội dung" },
   { id: "mine", icon: "check", label: "Việc của tôi", short: "Việc tôi", need: "staff" },
   { id: "team", icon: "users", label: "Tiến độ team", short: "Team", need: "manager" },
@@ -740,7 +755,7 @@ document.addEventListener("click", e => {
 });
 function renderPage(){
   if(!S.loaded){ document.querySelectorAll(".page").forEach(p => p.innerHTML = '<div class="skel">Đang tải dữ liệu từ Facebook và file kế hoạch…</div>'); return; }
-  const f = { overview: renderOverview, plan: renderPlan, content: renderContent, mine: renderMine, team: renderTeam, target: renderTarget, admin: renderAdmin }[S.page];
+  const f = { overview: renderOverview, plan: renderPlan, content: renderContent, data: renderData, mine: renderMine, team: renderTeam, target: renderTarget, admin: renderAdmin }[S.page];
   try { f(); } catch(e){ console.error(e); $("#p-" + S.page).innerHTML = `<div class="banner bad">Lỗi hiển thị: ${esc(e.message)}</div>`; }
 }
 function renderMonthSel(){
@@ -953,6 +968,89 @@ function mkChart(id, cfg){
     scales: { x: { grid: { display: false }, ticks: { color: c.txt, maxRotation: 0, autoSkip: true } }, y: { beginAtZero: true, grid: { color: c.grid }, border: { display: false }, ticks: { color: c.txt, callback: v => fmt(v) } } } }, cfg.options || {});
   charts[id] = new Chart(el, cfg);
 }
+/* ================= TRANG: DỮ LIỆU (kiểu Meta Business Suite) ================= */
+const DX_M = [
+  { k: "imp", l: "Lượt xem", tip: "Số lần nội dung của page được xem (page_media_view)." },
+  { k: "reach", l: "Người xem", tip: "Cộng dồn số người xem mỗi ngày. Meta đếm không trùng người trong cả kỳ nên số trên Meta sẽ thấp hơn." },
+  { k: "eng", l: "Tương tác nội dung", tip: "Cảm xúc, bình luận, chia sẻ, click trên bài." },
+  { k: "pv", l: "Lượt truy cập trang", tip: "Số lần trang Facebook được mở." },
+  { k: "nf", l: "Lượt theo dõi mới", tip: "Số người bấm theo dõi trong kỳ." },
+  { k: "net", l: "Follow ròng", tip: "Theo dõi mới trừ bỏ theo dõi." },
+];
+const dxVal = (d, k) => k === "net" ? (d.nf - d.uf) : (d[k] || 0);
+function dxRange(){
+  const D = S.data, end = S.lastDay ? day0(S.lastDay) : day0(TODAY);
+  let from, to = end;
+  if(D.preset === "custom" && D.from && D.to){ from = D.from; to = D.to; }
+  else if(D.preset === "month"){ from = new Date(end.getFullYear(), end.getMonth(), 1); }
+  else if(D.preset === "lmonth"){ from = new Date(end.getFullYear(), end.getMonth() - 1, 1); to = new Date(end.getFullYear(), end.getMonth(), 0); }
+  else from = addDays(end, -(Number(D.preset) - 1));
+  const n = Math.round((to - from) / 864e5) + 1;
+  return { from, to, n, pFrom: addDays(from, -n), pTo: addDays(from, -1) };
+}
+function dxSeries(from, n, k){
+  const map = {}; S.days.forEach(d => { map[day0(d.date).getTime()] = d; });
+  const out = []; for(let i = 0; i < n; i++){ const t = addDays(from, i), d = map[t.getTime()]; out.push({ t, v: d ? dxVal(d, k) : null }); } return out;
+}
+const dxSum = a => a.reduce((x, y) => x + (y.v || 0), 0);
+function renderData(){
+  const D = S.data, R = dxRange();
+  const tot = {}, prev = {};
+  DX_M.forEach(m => { tot[m.k] = dxSum(dxSeries(R.from, R.n, m.k)); prev[m.k] = dxSum(dxSeries(R.pFrom, R.n, m.k)); });
+  const chg = (a, b) => b ? (a - b) / Math.abs(b) : null;
+  const dHtml = k => { if(!D.cmp) return ""; const c = chg(tot[k], prev[k]); if(c == null) return '<div class="d eq">Kỳ trước chưa có số</div>';
+    const cls = Math.abs(c) < 0.005 ? "eq" : c > 0 ? "up" : "dn"; return `<div class="d ${cls}">${c > 0 ? "▲" : c < 0 ? "▼" : "="} ${pct(Math.abs(c), 1)}</div>`; };
+  const cur = DX_M.find(m => m.k === D.m) || DX_M[0];
+  const toISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const P = [["7","7 ngày qua"],["14","14 ngày qua"],["28","28 ngày qua"],["90","90 ngày qua"],["month","Tháng này"],["lmonth","Tháng trước"],["custom","Tùy chỉnh"]];
+  // nội dung trong kỳ
+  const inR = S.posts.filter(p => day0(p.date) >= R.from && day0(p.date) <= R.to);
+  const byType = {}; inR.forEach(p => { const t = FMTK(p); (byType[t] = byType[t] || { n: 0, v: 0, e: 0 }); byType[t].n++; byType[t].v += p.views; byType[t].e += p.eng; });
+  const bt = Object.entries(byType).sort((a, b) => b[1].v - a[1].v), btMax = Math.max(1, ...bt.map(x => x[1].v)), btTot = bt.reduce((x, y) => x + y[1].v, 0) || 1;
+  const ts = D.topSort; const top = [...inR].sort((a, b) => (b[ts] || 0) - (a[ts] || 0)).slice(0, 10);
+  const th = (k, l) => `<th class="n" style="cursor:pointer" data-dxsort="${k}">${l}${ts === k ? " ▼" : ""}</th>`;
+  $("#p-data").innerHTML = `
+    <div class="dx-bar">
+      <select id="dxPreset">${P.map(([v, l]) => `<option value="${v}" ${D.preset === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+      ${D.preset === "custom" ? `<input type="date" id="dxFrom" value="${toISO(R.from)}"> <span class="muted">→</span> <input type="date" id="dxTo" value="${toISO(R.to)}">` : `<span class="rng">${ddy(R.from)} – ${ddy(R.to)}</span>`}
+      <label class="dx-sw"><input type="checkbox" id="dxCmp" ${D.cmp ? "checked" : ""}> So sánh với kỳ trước <span class="muted small">(${dd(R.pFrom)} – ${dd(R.pTo)})</span></label>
+      <span style="flex:1"></span>
+      <button class="btn sm" id="dxCsv">${ic("db", 14)} Xuất CSV</button>
+    </div>
+    <div class="dx-tabs">${DX_M.map(m => `<button class="dx-t ${m.k === cur.k ? "on" : ""}" data-dxm="${m.k}" title="${esc(m.tip)}"><div class="l">${m.l} <span style="opacity:.6">ⓘ</span></div><div class="v">${fmt(tot[m.k])}</div>${dHtml(m.k)}</button>`).join("")}</div>
+    <div class="card"><div class="hd"><h2>${ic("chart")}${cur.l} theo ngày</h2><span class="muted small">${esc(cur.tip)}</span></div>
+      <div class="dx-lg"><span><i style="background:var(--series-1)"></i>${dd(R.from)} – ${dd(R.to)}</span>${D.cmp ? `<span><i style="background:var(--mut);opacity:.6"></i>Kỳ trước</span>` : ""}</div>
+      <div style="height:300px"><canvas id="dxChart"></canvas></div></div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>${ic("list")}Lượt xem theo định dạng</h2><p class="hint">Từ ${inR.length} bài đăng trong kỳ (view của từng bài, gồm cả view đến sau ngày đăng).</p>
+        ${bt.length ? `<div class="dx-brk">${bt.map(([t, x]) => `<div class="r"><span>${esc(t)} <span class="muted small">· ${x.n} bài</span></span><div class="t"><div class="f" style="width:${(x.v / btMax * 100).toFixed(1)}%"></div></div><span><b>${fmt(x.v)}</b> <span class="muted small">${pct(x.v / btTot)}</span></span></div>`).join("")}</div>` : '<p class="muted">Không có bài trong kỳ.</p>'}</div>
+      <div class="card"><h2>${ic("users")}Người theo dõi</h2><p class="hint">Theo dõi mới và bỏ theo dõi trong kỳ.</p>
+        <div class="dx-brk">${[["Theo dõi mới", dxSum(dxSeries(R.from, R.n, "nf")), "var(--good)"], ["Bỏ theo dõi", dxSum(dxSeries(R.from, R.n, "uf")), "var(--bad)"]].map(([l, v, c], i, a) => `<div class="r"><span>${l}</span><div class="t"><div class="f" style="width:${(v / Math.max(1, a[0][1], a[1][1]) * 100).toFixed(1)}%;background:${c}"></div></div><span><b>${fmt(v)}</b></span></div>`).join("")}</div>
+        <div class="note-box">Follow ròng: <b>${fmt(tot.net)}</b>${(() => { const f = [...S.days].filter(d => day0(d.date) <= R.to && d.fans != null).sort((a, b) => b.date - a.date)[0]; return f ? ` · Tổng người theo dõi tới ${dd(f.date)}: <b>${fmt(f.fans)}</b>` : ""; })()}</div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>${ic("activity")}Nội dung hàng đầu trong kỳ</h2><p class="hint">Bấm tiêu đề cột để xếp lại. Bấm tên bài để mở trên Facebook.</p>
+      <div class="scroll"><table class="tbl"><thead><tr><th>Bài</th><th>Ngày</th>${th("views","Lượt xem")}${th("reach","Người xem")}${th("eng","Tương tác")}${th("shares","Chia sẻ")}${th("clicks","Click")}</tr></thead><tbody>
+      ${top.map(p => `<tr><td><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title || "(không có chữ)")}</a><div class="muted small">${esc(FMTK(p))}</div></td><td>${dd(p.date)}</td><td class="n"><b>${fmt(p.views)}</b></td><td class="n">${fmt(p.reach)}</td><td class="n">${fmt(p.eng)}</td><td class="n">${fmt(p.shares)}</td><td class="n">${fmt(p.clicks)}</td></tr>`).join("") || '<tr><td colspan="7" class="muted">Không có bài trong kỳ.</td></tr>'}
+      </tbody></table></div></div>`;
+  const cs = dxSeries(R.from, R.n, cur.k), ps = dxSeries(R.pFrom, R.n, cur.k), c = chartBase();
+  const ds = [{ label: cur.l, data: cs.map(x => x.v), borderColor: c.s1, backgroundColor: c.s1 + "22", fill: true, tension: .3, borderWidth: 2, pointRadius: R.n > 45 ? 0 : 3, pointHoverRadius: 5 }];
+  if(D.cmp) ds.push({ label: "Kỳ trước", data: ps.map(x => x.v), borderColor: c.txt, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false, tension: .3 });
+  mkChart("dxChart", { type: "line", data: { labels: cs.map(x => dd(x.t)), datasets: ds }, options: { maintainAspectRatio: false, animation: { duration: 600 },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { title: it => { const i = it[0].dataIndex; return dd(cs[i].t) + (D.cmp ? " (kỳ trước " + dd(ps[i].t) + ")" : ""); }, label: x => " " + x.dataset.label + ": " + fmt(x.raw) } } } } });
+}
+document.addEventListener("click", e => {
+  const m = e.target.closest("[data-dxm]"); if(m){ S.data.m = m.dataset.dxm; renderData(); return; }
+  const so = e.target.closest("[data-dxsort]"); if(so){ S.data.topSort = so.dataset.dxsort; renderData(); return; }
+  if(e.target.closest("#dxCsv")){ const R = dxRange(); const rows = [["Ngày", ...DX_M.map(m => m.l), "Bỏ theo dõi", "Tổng người theo dõi"]];
+    const map = {}; S.days.forEach(d => map[day0(d.date).getTime()] = d);
+    for(let i = 0; i < R.n; i++){ const t = addDays(R.from, i), d = map[t.getTime()]; rows.push([ddy(t), ...DX_M.map(m => d ? dxVal(d, m.k) : ""), d ? d.uf : "", d && d.fans != null ? d.fans : ""]); }
+    const blob = new Blob(["\ufeff" + rows.map(r => r.join(",")).join("\n")], { type: "text/csv" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `me-mit-du-lieu_${ddy(R.from).replace(/\//g,"-")}_${ddy(R.to).replace(/\//g,"-")}.csv`; a.click(); }
+});
+document.addEventListener("change", e => {
+  if(e.target.id === "dxPreset"){ S.data.preset = e.target.value; if(S.data.preset === "custom" && !S.data.from){ const R = dxRange(); S.data.from = addDays(R.to, -27); S.data.to = R.to; } renderData(); }
+  else if(e.target.id === "dxCmp"){ S.data.cmp = e.target.checked; renderData(); }
+  else if(e.target.id === "dxFrom" || e.target.id === "dxTo"){ const f = $("#dxFrom").value, t = $("#dxTo").value; if(f && t && f <= t){ S.data.from = new Date(f + "T00:00"); S.data.to = new Date(t + "T00:00"); renderData(); } }
+});
 /* ================= TRANG: KẾ HOẠCH ================= */
 function renderPlan(){
   const k = S.month, F = S.planFilter;
