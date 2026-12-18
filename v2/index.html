@@ -451,6 +451,13 @@ async function loadTracking(){
     gvizJSON(CFG.trackId, "📝 Posts"),
     gvizJSON(CFG.trackId, "🎬 Video Insights"),
   ]);
+  try {
+    const au = await gvizJSON(CFG.trackId, "👥 Đối tượng");
+    const pv = v => { if(v === "" || v == null) return null; if(typeof v === "number") return v; const n = Number(String(v).replace("%", "").replace(",", ".")); return isFinite(n) ? n : null; };
+    S.aud = au.rows.map(r => ({ type: cs(r,0).trim(), item: cs(r,1).trim(), f: pv(cv(r,2)), m: pv(cv(r,3)), share: pv(cv(r,4)), upd: cs(r,5) })).filter(x => x.type && x.item);
+    const all = S.aud.flatMap(x => [x.f, x.m, x.share]).filter(x => x != null);
+    if(all.length && Math.max(...all) > 1) S.aud.forEach(x => ["f","m","share"].forEach(k => { if(x[k] != null) x[k] /= 100; }));
+  } catch(e){ S.aud = null; }
   if(ins.status === "fulfilled"){
     S.days = ins.value.rows.map(r => ({
       date: cdate(r,0), reach: num(cv(r,1)) || 0, imp: num(cv(r,2)) || 0, fans: num(cv(r,5)),
@@ -993,6 +1000,28 @@ function dxSeries(from, n, k){
   const out = []; for(let i = 0; i < n; i++){ const t = addDays(from, i), d = map[t.getTime()]; out.push({ t, v: d ? dxVal(d, k) : null }); } return out;
 }
 const dxSum = a => a.reduce((x, y) => x + (y.v || 0), 0);
+function dxAudience(){
+  const A = S.aud || [], age = A.filter(x => /tuổi/i.test(x.type)), city = A.filter(x => /thành phố|tỉnh/i.test(x.type)), ctry = A.filter(x => /quốc gia/i.test(x.type));
+  const head = `<div class="card" style="margin-top:16px"><div class="hd"><h2>${ic("users")}Đối tượng người theo dõi</h2>${A.length && A[0].upd ? `<span class="muted small">Cập nhật ${esc(A.find(x => x.upd).upd)}</span>` : ""}</div>`;
+  if(!A.length) return head + `<div class="note-box">Chưa có số. Facebook đã khóa số tuổi và giới tính của page qua API từ 15/11/2025, nên phần này lấy từ tab <b>👥 Đối tượng</b> trong sheet tracking: mở Meta Business Suite › Thông tin chi tiết › Đối tượng, chép % sang tab đó mỗi tháng.</div></div>`;
+  const fT = age.reduce((x, y) => x + (y.f || 0), 0), mT = age.reduce((x, y) => x + (y.m || 0), 0), gT = fT + mT || 1;
+  const aMax = Math.max(0.0001, ...age.flatMap(x => [x.f || 0, x.m || 0]));
+  const topAge = [...age].sort((a, b) => ((b.f || 0) + (b.m || 0)) - ((a.f || 0) + (a.m || 0)))[0];
+  const list = (arr, color) => { const mx = Math.max(0.0001, ...arr.map(x => x.share || 0)); return `<div class="dx-brk">${arr.slice(0, 8).map(x => `<div class="r"><span>${esc(x.item)}</span><div class="t"><div class="f" style="width:${((x.share || 0) / mx * 100).toFixed(1)}%;background:${color}"></div></div><span><b>${pct(x.share, 1)}</b></span></div>`).join("")}</div>`; };
+  return head + `
+    ${age.length ? `<div class="grid g3" style="margin-bottom:14px">
+      <div class="stat"><div class="muted small">Nữ</div><div style="font-size:24px;font-weight:800;color:var(--series-2)">${pct(fT / gT, 1)}</div></div>
+      <div class="stat"><div class="muted small">Nam</div><div style="font-size:24px;font-weight:800;color:var(--series-1)">${pct(mT / gT, 1)}</div></div>
+      <div class="stat"><div class="muted small">Nhóm đông nhất</div><div style="font-size:24px;font-weight:800">${esc(topAge.item)}</div><div class="muted small">${pct((topAge.f || 0) + (topAge.m || 0), 1)} người theo dõi</div></div></div>
+    <div class="bh">Độ tuổi và giới tính</div><div class="dx-lg"><span><i style="background:var(--series-2);height:10px"></i>Nữ</span><span><i style="background:var(--series-1);height:10px"></i>Nam</span></div>
+    <div style="display:flex;gap:10px;align-items:flex-end;height:190px;padding:0 4px;border-bottom:1px solid var(--line)">${age.map(x => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+      <div style="display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center">
+        <div title="Nữ ${esc(x.item)}: ${pct(x.f, 1)}" style="width:40%;max-width:34px;height:${((x.f || 0) / aMax * 100).toFixed(1)}%;background:var(--series-2);border-radius:4px 4px 0 0;position:relative"><span style="position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:10.5px;white-space:nowrap">${pct(x.f)}</span></div>
+        <div title="Nam ${esc(x.item)}: ${pct(x.m, 1)}" style="width:40%;max-width:34px;height:${((x.m || 0) / aMax * 100).toFixed(1)}%;background:var(--series-1);border-radius:4px 4px 0 0;position:relative"><span style="position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:10.5px;white-space:nowrap">${pct(x.m)}</span></div></div></div>`).join("")}</div>
+    <div style="display:flex;gap:10px;padding:6px 4px 0">${age.map(x => `<div style="flex:1;text-align:center;font-size:12.5px;font-weight:600">${esc(x.item)}</div>`).join("")}</div>` : ""}
+    ${city.length || ctry.length ? `<div class="grid g2" style="margin-top:16px">${city.length ? `<div><div class="bh">Thành phố hàng đầu</div>${list(city, "var(--brand)")}</div>` : ""}${ctry.length ? `<div><div class="bh">Quốc gia hàng đầu</div>${list(ctry, "var(--series-1)")}</div>` : ""}</div>` : ""}
+  </div>`;
+}
 function renderData(){
   const D = S.data, R = dxRange();
   const tot = {}, prev = {};
@@ -1028,6 +1057,7 @@ function renderData(){
         <div class="dx-brk">${[["Theo dõi mới", dxSum(dxSeries(R.from, R.n, "nf")), "var(--good)"], ["Bỏ theo dõi", dxSum(dxSeries(R.from, R.n, "uf")), "var(--bad)"]].map(([l, v, c], i, a) => `<div class="r"><span>${l}</span><div class="t"><div class="f" style="width:${(v / Math.max(1, a[0][1], a[1][1]) * 100).toFixed(1)}%;background:${c}"></div></div><span><b>${fmt(v)}</b></span></div>`).join("")}</div>
         <div class="note-box">Follow ròng: <b>${fmt(tot.net)}</b>${(() => { const f = [...S.days].filter(d => day0(d.date) <= R.to && d.fans != null).sort((a, b) => b.date - a.date)[0]; return f ? ` · Tổng người theo dõi tới ${dd(f.date)}: <b>${fmt(f.fans)}</b>` : ""; })()}</div></div>
     </div>
+    ${dxAudience()}
     <div class="card" style="margin-top:16px"><h2>${ic("activity")}Nội dung hàng đầu trong kỳ</h2><p class="hint">Bấm tiêu đề cột để xếp lại. Bấm tên bài để mở trên Facebook.</p>
       <div class="scroll"><table class="tbl"><thead><tr><th>Bài</th><th>Ngày</th>${th("views","Lượt xem")}${th("reach","Người xem")}${th("eng","Tương tác")}${th("shares","Chia sẻ")}${th("clicks","Click")}</tr></thead><tbody>
       ${top.map(p => `<tr><td><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title || "(không có chữ)")}</a><div class="muted small">${esc(FMTK(p))}</div></td><td>${dd(p.date)}</td><td class="n"><b>${fmt(p.views)}</b></td><td class="n">${fmt(p.reach)}</td><td class="n">${fmt(p.eng)}</td><td class="n">${fmt(p.shares)}</td><td class="n">${fmt(p.clicks)}</td></tr>`).join("") || '<tr><td colspan="7" class="muted">Không có bài trong kỳ.</td></tr>'}
