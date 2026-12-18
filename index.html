@@ -204,6 +204,21 @@ html[data-theme="dark"] .q6{background:#2a2442}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
 .stat .lb{font-size:12px;color:var(--mut)} .stat .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
 .dx-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.dp{position:relative}.dp-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:14px}
+.dp-btn:hover,.dp.open .dp-btn{border-color:var(--brand)}.dp-btn .i{color:var(--brand)}.dp-rg{color:var(--mut)}.dp-car{color:var(--mut);font-size:11px}.dp-cmp{font-size:12.5px;color:var(--mut)}
+.dp-pop{position:absolute;z-index:60;top:calc(100% + 8px);left:0;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18);display:grid;grid-template-columns:170px auto;overflow:hidden;animation:dpIn .15s ease}
+.dp-pop[hidden]{display:none}@keyframes dpIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.dp-pre{border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.dp-pre button{all:unset;cursor:pointer;padding:9px 12px;border-radius:9px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center}.dp-pre button:hover{background:var(--neu-bg)}.dp-pre button.on{background:var(--brand-soft);color:var(--brand);font-weight:700}
+.dp-main{padding:14px 16px 0}.dp-cals{display:flex;gap:22px}.dp-cal{width:252px}
+.dp-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:700;font-size:14px}.dp-hd button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:16px}.dp-hd button:hover{background:var(--neu-bg)}.dp-hd button[disabled]{opacity:.25;cursor:default}
+.dp-g{display:grid;grid-template-columns:repeat(7,36px);row-gap:3px}.dp-g .w{font-size:11.5px;color:var(--mut);text-align:center;padding:4px 0;font-weight:600}
+.dp-g .d{all:unset;cursor:pointer;height:34px;text-align:center;font-size:13px;position:relative}.dp-g .d span{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;margin-top:1px}
+.dp-g .d:hover span{background:var(--neu-bg)}.dp-g .d.x{opacity:.3;cursor:default}.dp-g .d.x:hover span{background:none}
+.dp-g .d.in{background:var(--brand-soft)}.dp-g .d.st{background:linear-gradient(90deg,transparent 50%,var(--brand-soft) 50%)}.dp-g .d.en{background:linear-gradient(90deg,var(--brand-soft) 50%,transparent 50%)}.dp-g .d.st.en{background:none}
+.dp-g .d.st span,.dp-g .d.en span{background:var(--brand)!important;color:#fff;font-weight:700}.dp-g .d.td span{box-shadow:inset 0 0 0 1.5px var(--brand)}
+.dp-ft{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);margin:12px -16px 0;padding:12px 16px}.dp-ft .sel{font-size:13px}.dp-ft .sp{flex:1}
+@media(max-width:760px){.dp-pop{grid-template-columns:1fr;position:fixed;left:8px;right:8px;top:70px}.dp-pre{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}.dp-cal+.dp-cal{display:none}}
 .dx-bar select,.dx-bar input[type=date]{font:inherit;font-size:14px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--txt)}
 .dx-f select.on{border-color:var(--brand);background:var(--brand-soft);font-weight:600}
 @media(max-width:1100px){.dx-f + .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
@@ -1024,6 +1039,51 @@ function dxAudience(){
     ${city.length || ctry.length ? `<div class="grid g2" style="margin-top:16px">${city.length ? `<div><div class="bh">Thành phố hàng đầu</div>${list(city, "var(--brand)")}</div>` : ""}${ctry.length ? `<div><div class="bh">Quốc gia hàng đầu</div>${list(ctry, "var(--series-1)")}</div>` : ""}</div>` : ""}
   </div>`;
 }
+/* ---- bộ chọn ngày kiểu Meta ---- */
+const DP = { open: false, from: null, to: null, preset: null, m: null, cmp: true };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const DP_P = [["7","7 ngày qua"],["14","14 ngày qua"],["28","28 ngày qua"],["90","90 ngày qua"],["month","Tháng này"],["lmonth","Tháng trước"],["custom","Tùy chỉnh"]];
+function dpPresetRange(p){ const end = S.lastDay ? day0(S.lastDay) : day0(TODAY);
+  if(p === "month") return [new Date(end.getFullYear(), end.getMonth(), 1), end];
+  if(p === "lmonth") return [new Date(end.getFullYear(), end.getMonth() - 1, 1), new Date(end.getFullYear(), end.getMonth(), 0)];
+  return [addDays(end, -(Number(p) - 1)), end]; }
+function dpOpen(){ const R = dxRange(); Object.assign(DP, { open: true, from: R.from, to: R.to, preset: S.data.preset, m: new Date(R.to.getFullYear(), R.to.getMonth(), 1), cmp: S.data.cmp }); dpRender(); }
+function dpClose(){ DP.open = false; const p = $("#dpPop"); if(p){ p.hidden = true; } const d = $("#dp"); if(d) d.classList.remove("open"); }
+function dpCal(m0){
+  const max = S.lastDay ? day0(S.lastDay) : day0(TODAY), y = m0.getFullYear(), mo = m0.getMonth();
+  const first = new Date(y, mo, 1), lead = (first.getDay() + 6) % 7, nd = new Date(y, mo + 1, 0).getDate();
+  let h = ["T2","T3","T4","T5","T6","T7","CN"].map(w => `<div class="w">${w}</div>`).join("") + '<div></div>'.repeat(lead);
+  for(let i = 1; i <= nd; i++){ const d = new Date(y, mo, i), t = d.getTime(), f = DP.from && DP.from.getTime(), e = DP.to && DP.to.getTime();
+    const c = ["d"]; if(d > max) c.push("x"); if(f === t) c.push("st"); if(e === t || (f === t && !e)) c.push("en"); if(f && e && t > f && t < e) c.push("in"); if(t === max.getTime()) c.push("td");
+    h += `<button type="button" class="${c.join(" ")}" ${d > max ? "disabled" : `data-dpd="${iso(d)}"`}><span>${i}</span></button>`; }
+  return `<div class="dp-cal">${'<div class="dp-g">' + h + '</div>'}</div>`;
+}
+function dpRender(){
+  const pop = $("#dpPop"); if(!pop) return; const max = S.lastDay ? day0(S.lastDay) : day0(TODAY);
+  const m1 = new Date(DP.m.getFullYear(), DP.m.getMonth() - 1, 1), m2 = DP.m, canNext = new Date(m2.getFullYear(), m2.getMonth() + 1, 1) <= max;
+  const ml = d => `Tháng ${d.getMonth() + 1}, ${d.getFullYear()}`;
+  const n = DP.from && DP.to ? Math.round((DP.to - DP.from) / 864e5) + 1 : 0;
+  pop.innerHTML = `<div class="dp-pre">${DP_P.map(([v, l]) => `<button type="button" data-dpp="${v}" class="${DP.preset === v ? "on" : ""}">${l}${DP.preset === v ? " ✓" : ""}</button>`).join("")}</div>
+    <div class="dp-main"><div class="dp-cals">
+      <div><div class="dp-hd"><button type="button" data-dpm="-1">‹</button><span>${ml(m1)}</span><span style="width:28px"></span></div>${dpCal(m1)}</div>
+      <div><div class="dp-hd"><span style="width:28px"></span><span>${ml(m2)}</span><button type="button" data-dpm="1" ${canNext ? "" : "disabled"}>›</button></div>${dpCal(m2)}</div></div>
+      <div class="dp-ft"><span class="sel">${DP.from ? `<b>${ddy(DP.from)}</b> – <b>${DP.to ? ddy(DP.to) : "chọn ngày kết thúc"}</b>${n ? ` <span class="muted">(${n} ngày)</span>` : ""}` : "Chọn ngày bắt đầu"}</span>
+        <label class="dx-sw small"><input type="checkbox" id="dpCmp" ${DP.cmp ? "checked" : ""}> So với kỳ trước</label><span class="sp"></span>
+        <button class="btn sm" type="button" id="dpCancel">Hủy</button><button class="btn pri sm" type="button" id="dpApply" ${DP.from && DP.to ? "" : "disabled"}>Cập nhật</button></div></div>`;
+  pop.hidden = false; $("#dp").classList.add("open");
+}
+document.addEventListener("click", e => {
+  if(e.target.closest("#dpBtn")){ DP.open ? dpClose() : dpOpen(); return; }
+  if(DP.open && !e.target.closest("#dp")){ dpClose(); return; }
+  const pp = e.target.closest("[data-dpp]"); if(pp){ DP.preset = pp.dataset.dpp; if(DP.preset !== "custom"){ [DP.from, DP.to] = dpPresetRange(DP.preset); DP.m = new Date(DP.to.getFullYear(), DP.to.getMonth(), 1); } dpRender(); return; }
+  const pm = e.target.closest("[data-dpm]"); if(pm){ DP.m = new Date(DP.m.getFullYear(), DP.m.getMonth() + Number(pm.dataset.dpm), 1); dpRender(); return; }
+  const pd = e.target.closest("[data-dpd]"); if(pd){ const d = new Date(pd.dataset.dpd + "T00:00"); DP.preset = "custom";
+    if(!DP.from || DP.to){ DP.from = d; DP.to = null; } else if(d < DP.from){ DP.from = d; } else DP.to = d; dpRender(); return; }
+  if(e.target.closest("#dpCancel")){ dpClose(); return; }
+  if(e.target.closest("#dpApply") && DP.from && DP.to){ const D = S.data; D.preset = DP.preset || "custom"; D.cmp = DP.cmp; if(D.preset === "custom"){ D.from = DP.from; D.to = DP.to; } DP.open = false; renderData(); return; }
+});
+document.addEventListener("change", e => { if(e.target.id === "dpCmp") DP.cmp = e.target.checked; });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && DP.open) dpClose(); });
 function renderData(){
   const D = S.data, R = dxRange();
   const tot = {}, prev = {};
@@ -1052,9 +1112,8 @@ function renderData(){
   const th = (k, l) => `<th class="n" style="cursor:pointer" data-dxsort="${k}">${l}${ts === k ? " ▼" : ""}</th>`;
   $("#p-data").innerHTML = `
     <div class="dx-bar">
-      <select id="dxPreset">${P.map(([v, l]) => `<option value="${v}" ${D.preset === v ? "selected" : ""}>${l}</option>`).join("")}</select>
-      <span class="muted small">Từ</span><input type="date" id="dxFrom" value="${toISO(R.from)}"><span class="muted small">đến</span><input type="date" id="dxTo" value="${toISO(R.to)}">
-      <label class="dx-sw"><input type="checkbox" id="dxCmp" ${D.cmp ? "checked" : ""}> So sánh với kỳ trước <span class="muted small">(${dd(R.pFrom)} – ${dd(R.pTo)})</span></label>
+      <div class="dp" id="dp"><button class="dp-btn" id="dpBtn" type="button">${ic("cal", 17)}<b>${esc((P.find(x => x[0] === D.preset) || P[P.length - 1])[1])}</b><span class="dp-rg">${ddy(R.from)} – ${ddy(R.to)}</span><span class="dp-car">▾</span></button><div class="dp-pop" id="dpPop" hidden></div></div>
+      ${D.cmp ? `<span class="dp-cmp">so với ${ddy(R.pFrom)} – ${ddy(R.pTo)}</span>` : ""}
       <span style="flex:1"></span>
       <button class="btn sm" id="dxCsv">${ic("db", 14)} Xuất CSV</button>
     </div>
