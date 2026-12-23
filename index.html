@@ -160,6 +160,14 @@ td.n.good{color:var(--good);font-weight:700}td.n.bad{color:var(--bad);font-weigh
 .mcal .dots i{width:5px;height:5px;border-radius:50%}
 .mcal .d.t .dots{bottom:-6px}
 /* list items */
+.docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.docs .dg{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:6px}
+.docs .doc{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;color:inherit;text-decoration:none;border:1px solid var(--line);margin-bottom:8px}
+.docs .doc:hover{background:var(--brand-soft)}
+.docs .doc.pin{border-color:var(--brand);background:var(--brand-soft)}
+.docs .doc .ic{flex:0 0 28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--brand);color:#fff}
+.docs .doc b{display:block;font-size:13.5px}
+.docs .doc .mt{display:block;margin-top:2px;font-size:12px;color:var(--mut)}
 .li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
 .li:last-child{border-bottom:0}
 .li .tt{font-size:13px;font-weight:600;line-height:1.35}
@@ -580,7 +588,12 @@ async function loadPlan(){
   });
 }
 async function loadSys(){
-  const [tg, ov] = await Promise.allSettled([gvizJSON(CFG.sysId, "Targets"), gvizJSON(CFG.sysId, "Link nhân viên gửi")]);
+  const [tg, ov, dc] = await Promise.allSettled([gvizJSON(CFG.sysId, "Targets"), gvizJSON(CFG.sysId, "Link nhân viên gửi"), gvizJSON(CFG.sysId, "Tài liệu")]);
+  S.docs = [];
+  if(dc.status === "fulfilled") dc.value.rows.forEach(r => {
+    const link = cs(r,2).trim(); if(!isUrl(link) || /x/i.test(cs(r,5))) return;
+    S.docs.push({ group: cs(r,0).trim() || "Khác", name: cs(r,1).trim() || link, link, when: cs(r,3).trim(), pin: /x/i.test(cs(r,4)) });
+  });
   S.targets = {};
   if(tg.status === "fulfilled") tg.value.rows.forEach(r => {
     const k = cs(r,0).trim(); if(!/^\d{4}-\d{2}$/.test(k)) return;
@@ -816,6 +829,16 @@ const TYPEIC = p => p.isVideo ? ["play", "#e8566c"] : /album/i.test(p.type) ? ["
 function ago(d){ const h = Math.round((Date.now() - d) / 36e5); if(h < 24) return h + " giờ trước"; const n = Math.round(h / 24); return n + " ngày trước"; }
 function postPics(p){ const r = S.plan.find(x => x.post && x.post.id === p.id); return r ? [r.picC, r.picD].filter((v, i, a) => v && a.indexOf(v) === i) : []; }
 const avs = names => names.length ? `<span class="avs">${names.map(n => `<span class="av" title="${esc(n)}" style="background:${personColor(n)}">${esc(n[0])}</span>`).join("")}</span>` : "";
+/* Tài liệu & Plan: đọc tab "Tài liệu" trong sheet hệ thống (Nhóm | Tên | Link | Dùng khi nào | Ghim | Ẩn) */
+function docsCard(){
+  const list = S.docs || [];
+  const edit = isMgr() ? `<a class="va" href="https://docs.google.com/spreadsheets/d/${CFG.sysId}/edit" target="_blank" rel="noopener">Sửa danh sách →</a>` : "";
+  if(!list.length) return `<div class="card"><div class="hd"><h2>${ic("file")}Tài liệu & Plan</h2>${edit}</div><div class="empty">Chưa có tài liệu. Thêm link vào tab "Tài liệu" trong sheet hệ thống.</div></div>`;
+  const groups = [...new Set(list.map(d => d.group))];
+  const item = d => `<a class="doc ${d.pin ? "pin" : ""}" href="${esc(d.link)}" target="_blank" rel="noopener"><span class="ic">${ic("file", 16)}</span><span style="min-width:0"><b>${esc(d.name)}</b>${d.when ? `<span class="mt">${esc(d.when)}</span>` : ""}</span></a>`;
+  return `<div class="card"><div class="hd"><h2>${ic("file")}Tài liệu & Plan</h2>${edit}</div>
+    <div class="docs">${groups.map(g => { const its = list.filter(d => d.group === g).sort((a, b) => b.pin - a.pin); return `<div><div class="dg">${esc(g)}</div>${its.map(item).join("")}</div>`; }).join("")}</div></div>`;
+}
 function renderOverview(){
   const k = S.month, s = monthStats(k), tg = targetFor(k);
   const isCur = k === mkey(TODAY);
@@ -924,6 +947,8 @@ function renderOverview(){
             <button class="q6" data-qa="sheet"><span class="ic">${ic("file")}</span>File kế hoạch</button>
           </div></div>
       </div>
+
+      ${docsCard()}
 
       <div class="grid g2">
         <div class="card"><div class="hd"><h2>${ic("eye")}View theo chủ đề · ${keyLabel(k).toLowerCase()}</h2></div>
